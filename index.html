@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Salas de Juegos Clásicos</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+  <!-- VISTA 1: CATÁLOGO DE JUEGOS -->
+  <div id="view-catalog" class="panel">
+    <div class="top-bar">
+      <div>
+        <h1>Juegos en Sala</h1>
+        <p class="subtitle">Elige un juego para crear una sala temporal.</p>
+      </div>
+      <button type="button" class="secondary icon-btn muteToggleBtn" title="Activar o silenciar sonido">🔊</button>
+    </div>
+    <div id="gamesGrid" class="games-grid"></div>
+  </div>
+
+  <!-- VISTA 2: CREAR O UNIRSE AL JUEGO SELECCIONADO -->
+  <div id="view-setup" class="panel hidden">
+    <div class="top-bar">
+      <button type="button" id="backToCatalogBtn" class="ghost">← Volver a juegos</button>
+      <button type="button" class="secondary icon-btn muteToggleBtn" title="Activar o silenciar sonido">🔊</button>
+    </div>
+
+    <h2 id="setupGameTitle">Juego</h2>
+    <p id="setupGamePlayers" class="subtitle">2 jugadores</p>
+
+    <div id="playerCountWrapper" class="player-count-group hidden">
+      <label>Cantidad de jugadores</label>
+      <div class="segmented-control">
+        <button type="button" class="seg-btn" data-count="2">2 Jugadores</button>
+        <button type="button" class="seg-btn" data-count="3">3 Jugadores</button>
+        <button type="button" class="seg-btn active" data-count="4">4 Jugadores</button>
+      </div>
+    </div>
+
+    <label for="setupNameInput">Tu apodo en la partida</label>
+    <input type="text" id="setupNameInput" placeholder="Ej. Tyron" maxlength="15" />
+    <button type="button" id="createRoomBtn">Crear Sala Temporal</button>
+
+    <div class="divider"><span>o únete con un código</span></div>
+
+    <div class="inline-join">
+      <input type="text" id="joinCodeInput" placeholder="CÓDIGO" maxlength="6" />
+      <button type="button" id="joinCodeBtn" class="secondary">Entrar</button>
+    </div>
+  </div>
+
+  <!-- VISTA 3: ENTRADA DIRECTA POR ENLACE COMPARTIDO -->
+  <div id="view-invite" class="panel hidden">
+    <div class="top-bar">
+      <div>
+        <h1>Te invitaron a jugar</h1>
+        <p class="subtitle">Ingresa tu apodo para entrar directo a la partida.</p>
+      </div>
+      <button type="button" class="secondary icon-btn muteToggleBtn" title="Activar o silenciar sonido">🔊</button>
+    </div>
+
+    <div class="invite-box">
+      <div>
+        <div style="font-size: 0.78rem; color: var(--muted);">Juego</div>
+        <strong id="inviteGameName" style="font-size: 1.02rem;">Parchís</strong>
+      </div>
+      <div style="text-align: right;">
+        <div style="font-size: 0.78rem; color: var(--muted); margin-bottom: 2px;">Sala</div>
+        <span id="inviteRoomCode" class="room-pill">XXXXX</span>
+      </div>
+    </div>
+
+    <label for="inviteNameInput">Tu apodo</label>
+    <input type="text" id="inviteNameInput" placeholder="Escribe tu nombre o apodo" maxlength="15" />
+    <button type="button" id="acceptInviteBtn">Unirse a la sala</button>
+    <button type="button" id="cancelInviteBtn" class="secondary">Ir al catálogo de juegos</button>
+  </div>
+
+  <!-- VISTA 4: SALA DE JUEGO DIVIDIDA SIN SCROLL -->
+  <div id="view-room" class="panel room-layout hidden">
+    <!-- LADO IZQUIERDO: OPCIONES Y CONTROLES -->
+    <aside class="room-sidebar">
+      <div class="room-header">
+        <div>
+          <h2 id="roomGameTitle" style="font-size: 1.1rem;">Juego</h2>
+          <span style="font-size: 0.78rem; color: var(--muted);">Sala: <strong id="roomCodeLabel" style="color: var(--accent);"></strong></span>
+        </div>
+        <div class="room-actions">
+          <button type="button" class="secondary icon-btn muteToggleBtn" title="Sonido">🔊</button>
+          <button type="button" id="copyLinkBtn" class="secondary">Copiar link</button>
+          <button type="button" id="leaveRoomBtn" class="secondary">Salir</button>
+        </div>
+      </div>
+
+      <div class="players" id="playersList">Conectando...</div>
+      <div class="status" id="statusText">Esperando jugadores...</div>
+      <div id="gameControls"></div>
+
+      <div class="sidebar-bottom">
+        <button type="button" id="resetBtn" class="secondary">Reiniciar Partida</button>
+      </div>
+    </aside>
+
+    <!-- LADO DERECHO: TABLERO DE JUEGO -->
+    <main class="room-stage">
+      <div id="gameContainer" class="game-mount"></div>
+    </main>
+  </div>
+
+  <script type="module">
+    import { sfx } from './js/audio.js';
+    import { connectRoom } from './js/network.js';
+    import { tictactoeConfig, mountTicTacToe } from './js/games/tictactoe.js';
+    import { connect4Config, mountConnect4 } from './js/games/connect4.js';
+    import { createParchisConfig, mountParchis } from './js/games/parchis.js';
+
+    const GAMES = {
+      tictactoe: {
+        id: 'tictactoe',
+        name: '3 en Raya',
+        playersText: '2 jugadores',
+        icon: '❌⭕',
+        configurablePlayers: false,
+        getConfig: () => tictactoeConfig,
+        mount: (boardEl, controlsEl, statusEl, net) =>
+          mountTicTacToe(boardEl, controlsEl, statusEl, net)
+      },
+      connect4: {
+        id: 'connect4',
+        name: 'Conecta 4',
+        playersText: '2 jugadores',
+        icon: '🔴🟡',
+        configurablePlayers: false,
+        getConfig: () => connect4Config,
+        mount: (boardEl, controlsEl, statusEl, net) =>
+          mountConnect4(boardEl, controlsEl, statusEl, net)
+      },
+      parchis: {
+        id: 'parchis',
+        name: 'Parchís',
+        playersText: '2 a 4 jugadores',
+        icon: '🎲',
+        configurablePlayers: true,
+        getConfig: count => createParchisConfig(count),
+        mount: (boardEl, controlsEl, statusEl, net, count) =>
+          mountParchis(boardEl, controlsEl, statusEl, net, count)
+      }
+    };
+
+    const $ = id => document.getElementById(id);
+    let selectedGameKey = null;
+    let selectedPlayerCount = 4;
+
+    function syncMuteButtons() {
+      const icon = sfx.isMuted() ? '🔇' : '🔊';
+      document.querySelectorAll('.muteToggleBtn').forEach(btn => {
+        btn.textContent = icon;
+      });
+    }
+
+    document.querySelectorAll('.muteToggleBtn').forEach(btn => {
+      btn.onclick = () => {
+        sfx.toggleMute();
+        syncMuteButtons();
+      };
+    });
+
+    function showView(viewId) {
+      ['view-catalog', 'view-setup', 'view-invite', 'view-room'].forEach(id => {
+        $(id).classList.toggle('hidden', id !== viewId);
+      });
+    }
+
+    function loadSavedName() {
+      const saved = localStorage.getItem('sala_apodo') || '';
+      $('setupNameInput').value = saved;
+      $('inviteNameInput').value = saved;
+    }
+
+    function saveName(name) {
+      if (name) localStorage.setItem('sala_apodo', name);
+    }
+
+    function renderCatalog() {
+      const grid = $('gamesGrid');
+      grid.innerHTML = '';
+
+      Object.values(GAMES).forEach(game => {
+        const card = document.createElement('div');
+        card.className = 'game-card';
+        card.innerHTML = `
+          <div class="game-icon">${game.icon}</div>
+          <div class="game-title">${game.name}</div>
+          <span class="badge">${game.playersText}</span>
+        `;
+        card.onclick = () => {
+          sfx.click();
+          openSetup(game.id);
+        };
+        grid.appendChild(card);
+      });
+    }
+
+    function openSetup(gameKey) {
+      selectedGameKey = gameKey;
+      const game = GAMES[gameKey];
+      $('setupGameTitle').textContent = `${game.icon} ${game.name}`;
+      $('setupGamePlayers').textContent = game.playersText;
+      $('playerCountWrapper').classList.toggle('hidden', !game.configurablePlayers);
+      showView('view-setup');
+      $('setupNameInput').focus();
+    }
+
+    document.querySelectorAll('.seg-btn').forEach(btn => {
+      btn.onclick = () => {
+        sfx.click();
+        selectedPlayerCount = Number(btn.dataset.count);
+        document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      };
+    });
+
+    const generateCode = () => Math.random().toString(36).substring(2, 7).toUpperCase();
+
+    async function enterRoom(gameKey, rawCode, rawName, customCount = null) {
+      const game = GAMES[gameKey];
+      const code = rawCode.trim().toUpperCase();
+      const name = rawName.trim() || 'Invitado';
+
+      if (!game) return alert('Juego no disponible.');
+      if (!code) return alert('Ingresa un código de sala válido.');
+
+      const playerCount = game.configurablePlayers
+        ? ([2, 3, 4].includes(Number(customCount)) ? Number(customCount) : selectedPlayerCount)
+        : 2;
+
+      const config = game.getConfig(playerCount);
+      saveName(name);
+      sfx.click();
+
+      const countParam = game.configurablePlayers ? `&p=${playerCount}` : '';
+      window.history.replaceState({}, '', `${window.location.pathname}?juego=${gameKey}${countParam}&sala=${code}`);
+
+      showView('view-room');
+      $('roomGameTitle').textContent = `${game.icon} ${game.name}`;
+      $('roomCodeLabel').textContent = code;
+
+      let gameInstance = null;
+
+      const net = await connectRoom({
+        appId: `salas-clasicos-${gameKey}-${playerCount}-v1`,
+        roomCode: code,
+        playerName: name,
+        maxUsers: config.maxUsers,
+        initialState: config.initialState,
+        onPlayers: (list, myId) => {
+          const tags = gameInstance ? gameInstance.getSeatTags() : ['J1', 'J2', 'J3', 'J4'];
+          $('playersList').innerHTML = list
+            .map(p => `<div><strong>[${tags[p.index] || '?'}]</strong> ${p.name} ${p.id === myId ? '(Tú)' : ''}</div>`)
+            .join('') || 'Conectando...';
+          if (gameInstance) gameInstance.updatePlayers(list);
+        },
+        onState: next => {
+          if (gameInstance) gameInstance.updateState(next);
+        },
+        onFull: () => {
+          alert('Esta sala ya alcanzó el límite de jugadores.');
+          window.location.href = window.location.pathname;
+        }
+      });
+
+      gameInstance = game.mount($('gameContainer'), $('gameControls'), $('statusText'), net, playerCount);
+      gameInstance.updatePlayers(net.getPlayers());
+      gameInstance.updateState(net.getState());
+      $('resetBtn').onclick = () => gameInstance.reset();
+    }
+
+    $('backToCatalogBtn').onclick = () => {
+      sfx.click();
+      showView('view-catalog');
+    };
+
+    $('createRoomBtn').onclick = () => {
+      enterRoom(selectedGameKey, generateCode(), $('setupNameInput').value);
+    };
+
+    $('joinCodeBtn').onclick = () => {
+      enterRoom(selectedGameKey, $('joinCodeInput').value, $('setupNameInput').value);
+    };
+
+    $('copyLinkBtn').onclick = () => {
+      sfx.click();
+      navigator.clipboard.writeText(window.location.href);
+      $('copyLinkBtn').textContent = '¡Copiado!';
+      setTimeout(() => $('copyLinkBtn').textContent = 'Copiar link', 2000);
+    };
+
+    $('leaveRoomBtn').onclick = () => {
+      window.location.href = window.location.pathname;
+    };
+
+    $('cancelInviteBtn').onclick = () => {
+      sfx.click();
+      window.history.replaceState({}, '', window.location.pathname);
+      showView('view-catalog');
+    };
+
+    syncMuteButtons();
+    loadSavedName();
+    renderCatalog();
+
+    const params = new URLSearchParams(window.location.search);
+    const urlGame = params.get('juego');
+    const urlSala = params.get('sala');
+    const urlPlayers = params.get('p');
+
+    if (urlGame && urlSala && GAMES[urlGame]) {
+      const cleanSala = urlSala.trim().toUpperCase();
+      const countText = GAMES[urlGame].configurablePlayers && urlPlayers ? ` (${urlPlayers} jug.)` : '';
+      $('inviteGameName').textContent = `${GAMES[urlGame].icon} ${GAMES[urlGame].name}${countText}`;
+      $('inviteRoomCode').textContent = cleanSala;
+      showView('view-invite');
+      $('inviteNameInput').focus();
+
+      $('acceptInviteBtn').onclick = () => {
+        enterRoom(urlGame, cleanSala, $('inviteNameInput').value, urlPlayers);
+      };
+    } else {
+      if (window.location.search) {
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+      showView('view-catalog');
+    }
+  </script>
+</body>
+</html>
