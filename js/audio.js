@@ -66,6 +66,27 @@ export const sfx = {
     tone(240, 0.07, 'triangle', fallTime, 0.16);
     tone(360, 0.05, 'sine', fallTime + 0.045, 0.09);
   },
+  cardPlay() {
+    tone(390, 0.055, 'triangle', 0, 0.15);
+    tone(620, 0.075, 'sine', 0.025, 0.12);
+  },
+  cardDraw() {
+    tone(290, 0.05, 'sine', 0, 0.11);
+    tone(360, 0.06, 'triangle', 0.03, 0.1);
+  },
+  cardSpecial() {
+    tone(440, 0.09, 'sawtooth', 0, 0.11);
+    tone(587.33, 0.14, 'triangle', 0.06, 0.14);
+  },
+  wildColor() {
+    [440, 554.37, 659.25, 880].forEach((freq, i) => {
+      tone(freq, 0.12, 'sine', i * 0.04, 0.11);
+    });
+  },
+  unoShout() {
+    tone(659.25, 0.11, 'triangle', 0, 0.17);
+    tone(880, 0.22, 'triangle', 0.09, 0.18);
+  },
   dice() {
     [0, 0.055, 0.11, 0.165, 0.22].forEach((d, i) => {
       tone(210 + i * 50, 0.045, 'square', d, 0.07);

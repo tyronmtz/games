@@ -3,27 +3,34 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Salas de Juegos Clásicos</title>
+  <title>Sala de Mesa — Juegos Multijugador</title>
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
 
   <!-- VISTA 1: CATÁLOGO DE JUEGOS -->
-  <div id="view-catalog" class="panel">
-    <div class="top-bar">
-      <div>
-        <h1>Juegos en Sala</h1>
-        <p class="subtitle">Elige un juego para crear una sala temporal.</p>
+  <div id="view-catalog" class="panel catalog-panel">
+    <div class="brand-header">
+      <div class="brand-title-wrap">
+        <div class="brand-mark">SM</div>
+        <div>
+          <h1>Sala de Mesa</h1>
+          <p class="subtitle">Salas privadas instantáneas sin registro.</p>
+        </div>
       </div>
       <button type="button" class="secondary icon-btn muteToggleBtn" title="Activar o silenciar sonido">🔊</button>
     </div>
+
     <div id="gamesGrid" class="games-grid"></div>
+    <div id="mobileNotice" class="pc-warning-banner hidden">
+      <span>Estás navegando desde un dispositivo móvil. El juego <strong>UNO</strong> está habilitado únicamente en PC.</span>
+    </div>
   </div>
 
   <!-- VISTA 2: CREAR O UNIRSE AL JUEGO SELECCIONADO -->
   <div id="view-setup" class="panel hidden">
     <div class="top-bar">
-      <button type="button" id="backToCatalogBtn" class="ghost">← Volver a juegos</button>
+      <button type="button" id="backToCatalogBtn" class="ghost">← Volver al catálogo</button>
       <button type="button" class="secondary icon-btn muteToggleBtn" title="Activar o silenciar sonido">🔊</button>
     </div>
 
@@ -41,9 +48,9 @@
 
     <label for="setupNameInput">Tu apodo en la partida</label>
     <input type="text" id="setupNameInput" placeholder="Ej. Tyron" maxlength="15" />
-    <button type="button" id="createRoomBtn">Crear Sala Temporal</button>
+    <button type="button" id="createRoomBtn">Crear Sala</button>
 
-    <div class="divider"><span>o únete con un código</span></div>
+    <div class="divider"><span>o únete con código</span></div>
 
     <div class="inline-join">
       <input type="text" id="joinCodeInput" placeholder="CÓDIGO" maxlength="6" />
@@ -55,37 +62,43 @@
   <div id="view-invite" class="panel hidden">
     <div class="top-bar">
       <div>
-        <h1>Te invitaron a jugar</h1>
-        <p class="subtitle">Ingresa tu apodo para entrar directo a la partida.</p>
+        <h1>Invitación a partida</h1>
+        <p class="subtitle">Escribe tu apodo para entrar directo a la mesa.</p>
       </div>
       <button type="button" class="secondary icon-btn muteToggleBtn" title="Activar o silenciar sonido">🔊</button>
     </div>
 
     <div class="invite-box">
       <div>
-        <div style="font-size: 0.78rem; color: var(--muted);">Juego</div>
-        <strong id="inviteGameName" style="font-size: 1.02rem;">Parchís</strong>
+        <div style="font-size: 0.76rem; color: var(--muted); text-transform: uppercase;">Juego</div>
+        <strong id="inviteGameName" style="font-size: 1.05rem;">UNO</strong>
       </div>
       <div style="text-align: right;">
-        <div style="font-size: 0.78rem; color: var(--muted); margin-bottom: 2px;">Sala</div>
+        <div style="font-size: 0.76rem; color: var(--muted); text-transform: uppercase; margin-bottom: 2px;">Sala</div>
         <span id="inviteRoomCode" class="room-pill">XXXXX</span>
       </div>
     </div>
 
-    <label for="inviteNameInput">Tu apodo</label>
-    <input type="text" id="inviteNameInput" placeholder="Escribe tu nombre o apodo" maxlength="15" />
-    <button type="button" id="acceptInviteBtn">Unirse a la sala</button>
+    <div id="invitePcBlocked" class="pc-warning-banner hidden" style="margin-bottom: 14px;">
+      <span>Esta partida es de <strong>UNO</strong> y solo puede jugarse desde una computadora (PC).</span>
+    </div>
+
+    <div id="inviteFormWrap">
+      <label for="inviteNameInput">Tu apodo</label>
+      <input type="text" id="inviteNameInput" placeholder="Escribe tu nombre o apodo" maxlength="15" />
+      <button type="button" id="acceptInviteBtn">Entrar a la sala</button>
+    </div>
+
     <button type="button" id="cancelInviteBtn" class="secondary">Ir al catálogo de juegos</button>
   </div>
 
   <!-- VISTA 4: SALA DE JUEGO DIVIDIDA SIN SCROLL -->
   <div id="view-room" class="panel room-layout hidden">
-    <!-- LADO IZQUIERDO: OPCIONES Y CONTROLES -->
     <aside class="room-sidebar">
       <div class="room-header">
         <div>
-          <h2 id="roomGameTitle" style="font-size: 1.1rem;">Juego</h2>
-          <span style="font-size: 0.78rem; color: var(--muted);">Sala: <strong id="roomCodeLabel" style="color: var(--accent);"></strong></span>
+          <h2 id="roomGameTitle" style="font-size: 1.08rem;">Juego</h2>
+          <span style="font-size: 0.78rem; color: var(--muted);">Sala: <strong id="roomCodeLabel" class="room-code-mono"></strong></span>
         </div>
         <div class="room-actions">
           <button type="button" class="secondary icon-btn muteToggleBtn" title="Sonido">🔊</button>
@@ -103,7 +116,6 @@
       </div>
     </aside>
 
-    <!-- LADO DERECHO: TABLERO DE JUEGO -->
     <main class="room-stage">
       <div id="gameContainer" class="game-mount"></div>
     </main>
@@ -115,37 +127,121 @@
     import { tictactoeConfig, mountTicTacToe } from './js/games/tictactoe.js';
     import { connect4Config, mountConnect4 } from './js/games/connect4.js';
     import { createParchisConfig, mountParchis } from './js/games/parchis.js';
+    import { createUnoConfig, mountUno } from './js/games/uno.js';
+
+    function isMobileDevice() {
+      const mobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+      const smallTouch = navigator.maxTouchPoints > 1 && window.innerWidth < 1024;
+      return mobileUA || smallTouch || window.innerWidth < 860;
+    }
+
+    const GAME_ART = {
+      uno: `
+        <svg viewBox="0 0 260 110" fill="none">
+          <g transform="translate(88,16) rotate(-16)">
+            <rect width="46" height="68" rx="7" fill="#fff"/>
+            <rect x="3" y="3" width="40" height="62" rx="5" fill="#e11d48"/>
+            <ellipse cx="23" cy="34" rx="14" ry="22" transform="rotate(-20 23 34)" fill="#fff"/>
+            <text x="23" y="40" text-anchor="middle" fill="#e11d48" font-size="18" font-weight="800">+2</text>
+          </g>
+          <g transform="translate(108,13) rotate(0)">
+            <rect width="46" height="68" rx="7" fill="#fff"/>
+            <rect x="3" y="3" width="40" height="62" rx="5" fill="#18181b"/>
+            <ellipse cx="23" cy="34" rx="14" ry="22" transform="rotate(-20 23 34)" fill="#fff"/>
+            <circle cx="23" cy="34" r="10" fill="#2563eb"/>
+            <path d="M23 24 A10 10 0 0 1 33 34 L23 34 Z" fill="#e11d48"/>
+            <path d="M23 44 A10 10 0 0 1 13 34 L23 34 Z" fill="#eab308"/>
+            <path d="M23 44 A10 10 0 0 0 33 34 L23 34 Z" fill="#16a34a"/>
+          </g>
+          <g transform="translate(128,18) rotate(16)">
+            <rect width="46" height="68" rx="7" fill="#fff"/>
+            <rect x="3" y="3" width="40" height="62" rx="5" fill="#eab308"/>
+            <ellipse cx="23" cy="34" rx="14" ry="22" transform="rotate(-20 23 34)" fill="#fff"/>
+            <text x="23" y="41" text-anchor="middle" fill="#ca8a04" font-size="20" font-weight="800">7</text>
+          </g>
+        </svg>
+      `,
+      parchis: `
+        <svg viewBox="0 0 260 110" fill="none">
+          <rect x="88" y="13" width="84" height="84" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="2"/>
+          <rect x="92" y="17" width="28" height="28" rx="4" fill="#ef4444"/>
+          <rect x="140" y="17" width="28" height="28" rx="4" fill="#3b82f6"/>
+          <rect x="92" y="65" width="28" height="28" rx="4" fill="#22c55e"/>
+          <rect x="140" y="65" width="28" height="28" rx="4" fill="#eab308"/>
+          <rect x="122" y="47" width="16" height="16" rx="3" fill="#f59e0b"/>
+          <circle cx="106" cy="31" r="4" fill="#fff"/>
+          <circle cx="154" cy="31" r="4" fill="#fff"/>
+          <circle cx="106" cy="79" r="4" fill="#fff"/>
+          <circle cx="154" cy="79" r="4" fill="#fff"/>
+        </svg>
+      `,
+      connect4: `
+        <svg viewBox="0 0 260 110" fill="none">
+          <rect x="78" y="15" width="104" height="80" rx="10" fill="#1d4ed8" stroke="#3b82f6" stroke-width="2"/>
+          <circle cx="102" cy="37" r="9" fill="#0b0d12"/>
+          <circle cx="130" cy="37" r="9" fill="#eab308"/>
+          <circle cx="158" cy="37" r="9" fill="#0b0d12"/>
+          <circle cx="102" cy="61" r="9" fill="#ef4444"/>
+          <circle cx="130" cy="61" r="9" fill="#ef4444"/>
+          <circle cx="158" cy="61" r="9" fill="#eab308"/>
+          <circle cx="102" cy="83" r="9" fill="#eab308"/>
+          <circle cx="130" cy="83" r="9" fill="#ef4444"/>
+          <circle cx="158" cy="83" r="9" fill="#ef4444"/>
+        </svg>
+      `,
+      tictactoe: `
+        <svg viewBox="0 0 260 110" fill="none">
+          <line x1="116" y1="18" x2="116" y2="92" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
+          <line x1="144" y1="18" x2="144" y2="92" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
+          <line x1="90" y1="42" x2="170" y2="42" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
+          <line x1="90" y1="68" x2="170" y2="68" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
+          <path d="M96 23 L109 36 M109 23 L96 36" stroke="#f97316" stroke-width="3.5" stroke-linecap="round"/>
+          <circle cx="130" cy="55" r="7.5" stroke="#38bdf8" stroke-width="3.5"/>
+          <path d="M151 74 L164 87 M164 74 L151 87" stroke="#f97316" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>
+      `
+    };
 
     const GAMES = {
-      tictactoe: {
-        id: 'tictactoe',
-        name: '3 en Raya',
-        playersText: '2 jugadores',
-        icon: '❌⭕',
-        configurablePlayers: false,
-        getConfig: () => tictactoeConfig,
-        mount: (boardEl, controlsEl, statusEl, net) =>
-          mountTicTacToe(boardEl, controlsEl, statusEl, net)
-      },
-      connect4: {
-        id: 'connect4',
-        name: 'Conecta 4',
-        playersText: '2 jugadores',
-        icon: '🔴🟡',
-        configurablePlayers: false,
-        getConfig: () => connect4Config,
-        mount: (boardEl, controlsEl, statusEl, net) =>
-          mountConnect4(boardEl, controlsEl, statusEl, net)
+      uno: {
+        id: 'uno',
+        name: 'UNO',
+        playersText: '2 a 4 jugadores',
+        pcOnly: true,
+        configurablePlayers: true,
+        getConfig: count => createUnoConfig(count),
+        mount: (boardEl, controlsEl, statusEl, net, count) =>
+          mountUno(boardEl, controlsEl, statusEl, net, count)
       },
       parchis: {
         id: 'parchis',
         name: 'Parchís',
         playersText: '2 a 4 jugadores',
-        icon: '🎲',
+        pcOnly: false,
         configurablePlayers: true,
         getConfig: count => createParchisConfig(count),
         mount: (boardEl, controlsEl, statusEl, net, count) =>
           mountParchis(boardEl, controlsEl, statusEl, net, count)
+      },
+      connect4: {
+        id: 'connect4',
+        name: 'Conecta 4',
+        playersText: '2 jugadores',
+        pcOnly: false,
+        configurablePlayers: false,
+        getConfig: () => connect4Config,
+        mount: (boardEl, controlsEl, statusEl, net) =>
+          mountConnect4(boardEl, controlsEl, statusEl, net)
+      },
+      tictactoe: {
+        id: 'tictactoe',
+        name: '3 en Raya',
+        playersText: '2 jugadores',
+        pcOnly: false,
+        configurablePlayers: false,
+        getConfig: () => tictactoeConfig,
+        mount: (boardEl, controlsEl, statusEl, net) =>
+          mountTicTacToe(boardEl, controlsEl, statusEl, net)
       }
     };
 
@@ -185,17 +281,31 @@
 
     function renderCatalog() {
       const grid = $('gamesGrid');
+      const mobile = isMobileDevice();
+      $('mobileNotice').classList.toggle('hidden', !mobile);
       grid.innerHTML = '';
 
       Object.values(GAMES).forEach(game => {
+        const locked = game.pcOnly && mobile;
         const card = document.createElement('div');
-        card.className = 'game-card';
+        card.className = `game-card ${locked ? 'is-locked' : ''}`;
         card.innerHTML = `
-          <div class="game-icon">${game.icon}</div>
-          <div class="game-title">${game.name}</div>
-          <span class="badge">${game.playersText}</span>
+          <div class="game-art">${GAME_ART[game.id]}</div>
+          <div class="game-card-body">
+            <div>
+              <div class="game-title">${game.name}</div>
+              <div class="game-meta">${game.playersText}</div>
+            </div>
+            <span class="badge ${game.pcOnly ? 'pc-only' : ''}">
+              ${game.pcOnly ? 'Solo PC' : 'PC / Móvil'}
+            </span>
+          </div>
         `;
         card.onclick = () => {
+          if (locked) {
+            alert('UNO está diseñado exclusivamente para pantallas de PC. Abre esta página desde tu computadora para jugarlo.');
+            return;
+          }
           sfx.click();
           openSetup(game.id);
         };
@@ -206,7 +316,7 @@
     function openSetup(gameKey) {
       selectedGameKey = gameKey;
       const game = GAMES[gameKey];
-      $('setupGameTitle').textContent = `${game.icon} ${game.name}`;
+      $('setupGameTitle').textContent = game.name;
       $('setupGamePlayers').textContent = game.playersText;
       $('playerCountWrapper').classList.toggle('hidden', !game.configurablePlayers);
       showView('view-setup');
@@ -230,6 +340,9 @@
       const name = rawName.trim() || 'Invitado';
 
       if (!game) return alert('Juego no disponible.');
+      if (game.pcOnly && isMobileDevice()) {
+        return alert('Este juego solo está disponible en PC.');
+      }
       if (!code) return alert('Ingresa un código de sala válido.');
 
       const playerCount = game.configurablePlayers
@@ -244,7 +357,7 @@
       window.history.replaceState({}, '', `${window.location.pathname}?juego=${gameKey}${countParam}&sala=${code}`);
 
       showView('view-room');
-      $('roomGameTitle').textContent = `${game.icon} ${game.name}`;
+      $('roomGameTitle').textContent = game.name;
       $('roomCodeLabel').textContent = code;
 
       let gameInstance = null;
@@ -307,6 +420,12 @@
       showView('view-catalog');
     };
 
+    window.addEventListener('resize', () => {
+      if (!$('view-catalog').classList.contains('hidden')) {
+        renderCatalog();
+      }
+    });
+
     syncMuteButtons();
     loadSavedName();
     renderCatalog();
@@ -318,15 +437,22 @@
 
     if (urlGame && urlSala && GAMES[urlGame]) {
       const cleanSala = urlSala.trim().toUpperCase();
-      const countText = GAMES[urlGame].configurablePlayers && urlPlayers ? ` (${urlPlayers} jug.)` : '';
-      $('inviteGameName').textContent = `${GAMES[urlGame].icon} ${GAMES[urlGame].name}${countText}`;
-      $('inviteRoomCode').textContent = cleanSala;
-      showView('view-invite');
-      $('inviteNameInput').focus();
+      const targetGame = GAMES[urlGame];
+      const countText = targetGame.configurablePlayers && urlPlayers ? ` (${urlPlayers} jug.)` : '';
+      const blockedOnPhone = targetGame.pcOnly && isMobileDevice();
 
-      $('acceptInviteBtn').onclick = () => {
-        enterRoom(urlGame, cleanSala, $('inviteNameInput').value, urlPlayers);
-      };
+      $('inviteGameName').textContent = `${targetGame.name}${countText}`;
+      $('inviteRoomCode').textContent = cleanSala;
+      $('invitePcBlocked').classList.toggle('hidden', !blockedOnPhone);
+      $('inviteFormWrap').classList.toggle('hidden', blockedOnPhone);
+      showView('view-invite');
+
+      if (!blockedOnPhone) {
+        $('inviteNameInput').focus();
+        $('acceptInviteBtn').onclick = () => {
+          enterRoom(urlGame, cleanSala, $('inviteNameInput').value, urlPlayers);
+        };
+      }
     } else {
       if (window.location.search) {
         window.history.replaceState({}, '', window.location.pathname);
