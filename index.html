@@ -113,14 +113,16 @@
     }
 
     #lobbyCountControls,
-    #lobbyStopDurationControls {
+    #lobbyStopDurationControls,
+    #lobbyMemoPairsControls {
       display: flex !important;
       flex-wrap: wrap !important;
       gap: 6px !important;
     }
 
     #lobbyCountControls .seg-btn,
-    #lobbyStopDurationControls .seg-btn {
+    #lobbyStopDurationControls .seg-btn,
+    #lobbyMemoPairsControls .seg-btn {
       flex: 1 1 0 !important;
       min-width: 62px !important;
       padding: 7px 8px !important;
@@ -500,6 +502,15 @@
           </div>
         </div>
 
+        <div id="lobbyMemoPairsWrap" class="hidden">
+          <label style="margin-top: 0;">Tamaño del tablero</label>
+          <div class="segmented-control" id="lobbyMemoPairsControls">
+            <button type="button" class="seg-btn" data-pairs="8">8 pares (4×4)</button>
+            <button type="button" class="seg-btn active" data-pairs="10">10 pares (5×4)</button>
+            <button type="button" class="seg-btn" data-pairs="12">12 pares (6×4)</button>
+          </div>
+        </div>
+
         <div id="lobbyAdminStartWrap">
           <button type="button" id="startMatchBtn" class="emerald-btn">
             <span class="ms-icon">play_arrow</span> Iniciar partida
@@ -560,6 +571,7 @@
     import { createParchisConfig, mountParchis } from './js/games/parchis.js';
     import { createUnoConfig, mountUno } from './js/games/uno.js';
     import { createStopConfig, mountStop } from './js/games/stop.js';
+    import { createMemoramaConfig, mountMemorama } from './js/games/memorama.js';
 
     function isMobileDevice() {
       const mobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
@@ -576,6 +588,18 @@
           <line x1="88" y1="72" x2="136" y2="72" stroke="#475569" stroke-width="3" stroke-linecap="round"/>
           <polygon points="154,28 172,28 184,40 184,58 172,70 154,70 142,58 142,40" fill="#dc2626" stroke="#ffffff" stroke-width="2"/>
           <text x="163" y="53" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800" letter-spacing="0.5">STOP</text>
+        </svg>
+      `,
+      memorama: `
+        <svg viewBox="0 0 260 110" fill="none">
+          <rect x="86" y="15" width="38" height="36" rx="7" fill="#0f172a" stroke="#10b981" stroke-width="2"/>
+          <polygon points="105,23 108,30 115,30 109,35 111,42 105,37 99,42 101,35 95,30 102,30" fill="#eab308"/>
+          <rect x="136" y="15" width="38" height="36" rx="7" fill="#1e293b" stroke="#334155" stroke-width="2"/>
+          <rect x="149" y="27" width="12" height="12" rx="2" transform="rotate(45 155 33)" stroke="#64748b" stroke-width="2"/>
+          <rect x="86" y="59" width="38" height="36" rx="7" fill="#1e293b" stroke="#334155" stroke-width="2"/>
+          <rect x="99" y="71" width="12" height="12" rx="2" transform="rotate(45 105 77)" stroke="#64748b" stroke-width="2"/>
+          <rect x="136" y="59" width="38" height="36" rx="7" fill="#0f172a" stroke="#10b981" stroke-width="2"/>
+          <polygon points="155,67 158,74 165,74 159,79 161,86 155,81 149,86 151,79 145,74 152,74" fill="#eab308"/>
         </svg>
       `,
       uno: `
@@ -655,6 +679,17 @@
         getConfig: (count, rState) => createStopConfig(count, rState?.stopDurationSec || 120),
         mount: (boardEl, controlsEl, statusEl, net, count) =>
           mountStop(boardEl, controlsEl, statusEl, net, count)
+      },
+      memorama: {
+        id: 'memorama',
+        name: 'Memorama',
+        playersText: '2 a 6 jugadores',
+        maxPlayers: 6,
+        pcOnly: false,
+        configurablePlayers: true,
+        getConfig: (count, rState) => createMemoramaConfig(count, rState?.memoramaPairs || 10),
+        mount: (boardEl, controlsEl, statusEl, net, count) =>
+          mountMemorama(boardEl, controlsEl, statusEl, net, count)
       },
       uno: {
         id: 'uno',
@@ -932,7 +967,8 @@
             roomName: roomName.trim() || `Sala de ${name}`,
             selectedGame: preferredGameId,
             playerCount: GAMES[preferredGameId]?.configurablePlayers ? 4 : 2,
-            stopDurationSec: 120
+            stopDurationSec: 120,
+            memoramaPairs: 10
           },
           onPlayers: (list, myId) => {
             const currentIds = new Set(list.map(p => p.id));
@@ -1133,7 +1169,7 @@
           badgeEl.className = `room-type-pill ${rState.roomType}`;
 
           if (isAdmin && rState.roomType === 'public' && publicDirClient) {
-            const roomCap = rState.selectedGame === 'stop' ? 6 : 4;
+            const gameDefForCap = GAMES[rState.selectedGame] || GAMES.stop;
             publicDirClient.announceRoom({
               code,
               roomName: rState.roomName,
@@ -1142,7 +1178,7 @@
               gameId: rState.selectedGame,
               phase: rState.phase,
               playersCount: players.length,
-              maxPlayers: roomCap
+              maxPlayers: gameDefForCap.maxPlayers || 6
             });
           }
 
@@ -1196,7 +1232,7 @@
 
             const selectedDef = GAMES[rState.selectedGame] || GAMES.stop;
             const hasMobilePlayer = players.some(p => p.isMobile);
-            const roomCap = selectedDef.id === 'stop' ? 6 : 4;
+            const roomCap = selectedDef.maxPlayers || 4;
 
             $('statusText').textContent = `En sala (${players.length}/${roomCap}) · ${selectedDef.name}`;
             $('lobbyHeading').textContent = isAdmin
@@ -1286,6 +1322,20 @@
               };
             });
 
+            const isMemo = selectedDef.id === 'memorama';
+            const activeMemoPairs = Number(rState.memoramaPairs) || 10;
+            $('lobbyMemoPairsWrap').classList.toggle('hidden', !isMemo);
+            $('lobbyMemoPairsControls').querySelectorAll('.seg-btn').forEach(btn => {
+              const pairs = Number(btn.dataset.pairs);
+              btn.classList.toggle('active', pairs === activeMemoPairs);
+              btn.disabled = !isAdmin;
+              btn.onclick = () => {
+                if (!isAdmin) return;
+                sfx.uiAlt();
+                net.setRoomState(prev => ({ ...prev, memoramaPairs: pairs }));
+              };
+            });
+
             $('lobbyAdminStartWrap').classList.toggle('hidden', !isAdmin);
             $('lobbyGuestWaitMsg').classList.toggle('hidden', isAdmin);
 
@@ -1366,7 +1416,7 @@
         advertiseTimer = setInterval(() => {
           const rState = net.getRoomState();
           if (rState && rState.adminId === net.userId && rState.roomType === 'public' && publicDirClient) {
-            const roomCap = rState.selectedGame === 'stop' ? 6 : 4;
+            const gameDefForCap = GAMES[rState.selectedGame] || GAMES.stop;
             publicDirClient.announceRoom({
               code,
               roomName: rState.roomName,
@@ -1375,7 +1425,7 @@
               gameId: rState.selectedGame,
               phase: rState.phase,
               playersCount: net.getPlayers().length,
-              maxPlayers: roomCap
+              maxPlayers: gameDefForCap.maxPlayers || 6
             });
           }
         }, 3000);
