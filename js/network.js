@@ -1,8 +1,8 @@
-import { joinRoom, selfId } from 'https://esm.run/trystero';
+import { joinRoom } from 'https://esm.run/trystero';
 
-const APP_ID = 'sala-de-mesa-navidad-2026-v2';
+const APP_ID = 'sala-de-mesa-navidad-2026-v3';
 const DIRECTORY_ROOM = 'directorio-salas-publicas-2026';
-const LOCAL_DIR_KEY = 'sala_navidad_public_dir_v2';
+const LOCAL_DIR_KEY = 'sala_navidad_public_dir_v3';
 
 function readLocalDirectory() {
   try {
@@ -21,23 +21,26 @@ function readLocalDirectory() {
 }
 
 function writeLocalRoomEntry(entry) {
-  const current = readLocalDirectory();
-  current[entry.code] = { ...entry, updatedAt: Date.now() };
-  localStorage.setItem(LOCAL_DIR_KEY, JSON.stringify(current));
+  try {
+    const current = readLocalDirectory();
+    current[entry.code] = { ...entry, updatedAt: Date.now() };
+    localStorage.setItem(LOCAL_DIR_KEY, JSON.stringify(current));
+  } catch {}
 }
 
 function removeLocalRoomEntry(code) {
-  const current = readLocalDirectory();
-  delete current[code];
-  localStorage.setItem(LOCAL_DIR_KEY, JSON.stringify(current));
+  try {
+    const current = readLocalDirectory();
+    delete current[code];
+    localStorage.setItem(LOCAL_DIR_KEY, JSON.stringify(current));
+  } catch {}
 }
 
 export function connectPublicDirectory(onUpdate) {
-  const dirRoom = joinRoom({ appId: APP_ID }, DIRECTORY_ROOM);
-  const [sendRoomAd, getRoomAd] = dirRoom.makeAction('roomAd');
-  const [sendRoomClose, getRoomClose] = dirRoom.makeAction('roomClose');
-
   const roomsMap = new Map(Object.entries(readLocalDirectory()));
+  let dirRoom = null;
+  let roomAdAct = null;
+  let roomCloseAct = null;
 
   function emitRooms() {
     const now = Date.now();
@@ -53,20 +56,30 @@ export function connectPublicDirectory(onUpdate) {
     onUpdate(list);
   }
 
-  getRoomAd(data => {
-    if (!data || !data.code) return;
-    const entry = { ...data, updatedAt: Date.now() };
-    roomsMap.set(data.code, entry);
-    writeLocalRoomEntry(entry);
-    emitRooms();
-  });
+  try {
+    dirRoom = joinRoom({ appId: APP_ID, identity: 'none' }, DIRECTORY_ROOM);
+    dirRoom.onError(() => {});
 
-  getRoomClose(data => {
-    if (!data || !data.code) return;
-    roomsMap.delete(data.code);
-    removeLocalRoomEntry(data.code);
-    emitRooms();
-  });
+    roomAdAct = dirRoom.makeAction('roomAd');
+    roomCloseAct = dirRoom.makeAction('roomClose');
+
+    roomAdAct.onMessage(data => {
+      if (!data || !data.code) return;
+      const entry = { ...data, updatedAt: Date.now() };
+      roomsMap.set(data.code, entry);
+      writeLocalRoomEntry(entry);
+      emitRooms();
+    });
+
+    roomCloseAct.onMessage(data => {
+      if (!data || !data.code) return;
+      roomsMap.delete(data.code);
+      removeLocalRoomEntry(data.code);
+      emitRooms();
+    });
+  } catch (err) {
+    console.warn('Directorio P2P en modo local:', err);
+  }
 
   const onStorage = e => {
     if (e.key === LOCAL_DIR_KEY) {
@@ -95,17 +108,25 @@ export function connectPublicDirectory(onUpdate) {
       const payload = { ...info, updatedAt: Date.now() };
       roomsMap.set(info.code, payload);
       writeLocalRoomEntry(payload);
-      sendRoomAd(payload);
+      if (roomAdAct) {
+        roomAdAct.send(payload).catch(() => {});
+      }
     },
     closeRoom(code) {
       roomsMap.delete(code);
       removeLocalRoomEntry(code);
-      sendRoomClose({ code });
+      if (roomCloseAct) {
+        roomCloseAct.send({ code }).catch(() => {});
+      }
     },
     destroy() {
       clearInterval(sweepTimer);
       window.removeEventListener('storage', onStorage);
-      dirRoom.leave();
+      if (dirRoom) {
+        try {
+          dirRoom.leave();
+        } catch {}
+      }
     }
   };
 }
@@ -122,20 +143,35 @@ export async function connectUnifiedRoom({
   onChat,
   onFull
 }) {
-  const room = joinRoom({ appId: APP_ID }, `sala-${roomCode}`);
-  const [sendProfile, getProfile] = room.makeAction('profile');
-  const [sendRoomSync, getRoomSync] = room.makeAction('roomSync');
-  const [sendChatMsg, getChatMsg] = room.makeAction('chatMsg');
-  const [sendChatHistory, getChatHistory] = room.makeAction('chatHist');
-  const [sendCastVote, getCastVote] = room.makeAction('castVote');
+  const room = joinRoom(
+    { appId: APP_ID, identity: 'none', maxUsers: 4 },
+    `sala-${roomCode}`
+  );
+
+  room.onError(err => {
+    if (err && err.code === 'room-full' && Object.keys(room.getPeers()).length === 0) {
+      try {
+        room.leave();
+      } catch {}
+      onFull();
+    }
+  });
+
+  const { userId: myId } = await room.getSelf();
+
+  const profileAct = room.makeAction('profile');
+  const roomSyncAct = room.makeAction('roomSync');
+  const chatMsgAct = room.makeAction('chatMsg');
+  const chatHistAct = room.makeAction('chatHist');
+  const castVoteAct = room.makeAction('castVote');
 
   const joinedAt = Date.now();
   const peersMeta = new Map();
   let chatHistory = [];
   let hasWelcomed = false;
 
-  peersMeta.set(selfId, {
-    id: selfId,
+  peersMeta.set(myId, {
+    id: myId,
     name: playerName,
     avatarId,
     isMobile: Boolean(isMobile),
@@ -147,7 +183,7 @@ export async function connectUnifiedRoom({
         roomCode,
         roomType: initialRoomConfig.roomType || 'private',
         roomName: initialRoomConfig.roomName || `Sala de ${playerName}`,
-        adminId: selfId,
+        adminId: myId,
         phase: 'LOBBY',
         selectedGame: initialRoomConfig.selectedGame || 'uno',
         playerCount: initialRoomConfig.playerCount || 4,
@@ -177,7 +213,7 @@ export async function connectUnifiedRoom({
 
   function notifyPlayers() {
     const list = getSortedPlayers();
-    onPlayers(list, selfId);
+    onPlayers(list, myId);
   }
 
   function appendChat(msg) {
@@ -195,7 +231,7 @@ export async function connectUnifiedRoom({
       ts: Date.now()
     };
     appendChat(msg);
-    sendChatMsg(msg);
+    chatMsgAct.send(msg).catch(() => {});
   }
 
   function updateRoomState(updater) {
@@ -203,36 +239,38 @@ export async function connectUnifiedRoom({
     const next = typeof updater === 'function' ? updater(roomState) : updater;
     next.version = (roomState.version || 0) + 1;
     roomState = next;
-    sendRoomSync(roomState);
+    roomSyncAct.send(roomState).catch(() => {});
     notifyPlayers();
     onRoomState(roomState);
   }
 
-  getProfile((data, peerId) => {
-    if (!data) return;
-    const isNew = !peersMeta.has(peerId);
-    peersMeta.set(peerId, {
-      id: peerId,
+  profileAct.onMessage((data, { userId: senderId }) => {
+    if (!data || !senderId) return;
+    const isNew = !peersMeta.has(senderId);
+    peersMeta.set(senderId, {
+      id: senderId,
       name: data.name || 'Invitado',
       avatarId: data.avatarId || 'snow',
       isMobile: Boolean(data.isMobile),
       joinedAt: data.joinedAt || Date.now()
     });
 
-    if (roomState && peersMeta.size > 4 && peerId === selfId) {
-      room.leave();
+    if (roomState && peersMeta.size > 4 && senderId === myId) {
+      try {
+        room.leave();
+      } catch {}
       onFull();
       return;
     }
 
     notifyPlayers();
-    if (isNew && roomState && roomState.adminId === selfId) {
-      sendRoomSync(roomState, peerId);
-      sendChatHistory(chatHistory, peerId);
+    if (isNew && roomState && roomState.adminId === myId) {
+      roomSyncAct.send(roomState, { target: senderId }).catch(() => {});
+      chatHistAct.send(chatHistory, { target: senderId }).catch(() => {});
     }
   });
 
-  getRoomSync(incoming => {
+  roomSyncAct.onMessage(incoming => {
     if (!incoming) return;
     if (!roomState || (incoming.version || 0) >= (roomState.version || 0)) {
       roomState = incoming;
@@ -241,17 +279,17 @@ export async function connectUnifiedRoom({
     }
   });
 
-  getChatMsg(msg => {
+  chatMsgAct.onMessage(msg => {
     if (msg) appendChat(msg);
   });
 
-  getChatHistory(hist => {
+  chatHistAct.onMessage(hist => {
     if (Array.isArray(hist)) {
       hist.forEach(m => appendChat(m));
     }
   });
 
-  getCastVote(({ voteId, voterId, approve }) => {
+  castVoteAct.onMessage(({ voteId, voterId, approve }) => {
     if (!roomState || !roomState.activeVote || roomState.activeVote.id !== voteId) return;
     updateRoomState(prev => {
       if (!prev.activeVote || prev.activeVote.id !== voteId) return prev;
@@ -268,31 +306,34 @@ export async function connectUnifiedRoom({
     });
   });
 
-  room.onPeerJoin(peerId => {
-    sendProfile(
-      { name: playerName, avatarId, isMobile: Boolean(isMobile), joinedAt },
-      peerId
-    );
-    if (roomState && roomState.adminId === selfId) {
-      sendRoomSync(roomState, peerId);
-      sendChatHistory(chatHistory, peerId);
+  room.onUserJoin(({ userId: joinedId }) => {
+    profileAct
+      .send(
+        { name: playerName, avatarId, isMobile: Boolean(isMobile), joinedAt },
+        { target: joinedId }
+      )
+      .catch(() => {});
+
+    if (roomState && roomState.adminId === myId) {
+      roomSyncAct.send(roomState, { target: joinedId }).catch(() => {});
+      chatHistAct.send(chatHistory, { target: joinedId }).catch(() => {});
     }
   });
 
-  room.onPeerLeave(peerId => {
-    const leaving = peersMeta.get(peerId);
-    peersMeta.delete(peerId);
+  room.onUserLeave(({ userId: leftId }) => {
+    const leaving = peersMeta.get(leftId);
+    peersMeta.delete(leftId);
 
-    if (leaving && roomState && roomState.adminId === selfId) {
+    if (leaving && roomState && roomState.adminId === myId) {
       pushSystemChat(`${leaving.name} salió de la sala.`);
     }
 
-    if (roomState && roomState.adminId === peerId) {
+    if (roomState && roomState.adminId === leftId) {
       const remaining = getSortedPlayers();
-      if (remaining.length > 0 && remaining[0].id === selfId) {
+      if (remaining.length > 0 && remaining[0].id === myId) {
         updateRoomState(prev => ({
           ...prev,
-          adminId: selfId,
+          adminId: myId,
           activeVote: null
         }));
         pushSystemChat(`${playerName} es ahora el administrador de la sala.`);
@@ -301,7 +342,9 @@ export async function connectUnifiedRoom({
     notifyPlayers();
   });
 
-  sendProfile({ name: playerName, avatarId, isMobile: Boolean(isMobile), joinedAt });
+  profileAct
+    .send({ name: playerName, avatarId, isMobile: Boolean(isMobile), joinedAt })
+    .catch(() => {});
   notifyPlayers();
 
   if (isCreator && roomState) {
@@ -318,7 +361,7 @@ export async function connectUnifiedRoom({
   }
 
   return {
-    userId: selfId,
+    userId: myId,
     getPlayers: getSortedPlayers,
     getRoomState: () => roomState,
     setRoomState: updateRoomState,
@@ -333,8 +376,8 @@ export async function connectUnifiedRoom({
       const clean = text.trim();
       if (!clean) return;
       const msg = {
-        id: `c-${selfId}-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-        senderId: selfId,
+        id: `c-${myId}-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        senderId: myId,
         senderName: playerName,
         avatarId,
         text: clean,
@@ -342,7 +385,7 @@ export async function connectUnifiedRoom({
         ts: Date.now()
       };
       appendChat(msg);
-      sendChatMsg(msg);
+      chatMsgAct.send(msg).catch(() => {});
     },
     pushSystemChat,
     castVote(voteId, approve) {
@@ -353,14 +396,18 @@ export async function connectUnifiedRoom({
           ...prev.activeVote,
           votes: {
             ...prev.activeVote.votes,
-            [selfId]: Boolean(approve)
+            [myId]: Boolean(approve)
           }
         }
       }));
-      sendCastVote({ voteId, voterId: selfId, approve: Boolean(approve) });
+      castVoteAct
+        .send({ voteId, voterId: myId, approve: Boolean(approve) })
+        .catch(() => {});
     },
     leave() {
-      room.leave();
+      try {
+        room.leave();
+      } catch {}
     }
   };
 }

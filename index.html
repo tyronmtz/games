@@ -9,8 +9,12 @@
 <body>
   <div class="snow-overlay"></div>
 
-  <!-- VISTA 1: INICIO UNIFICADO (CREAR SALA / SALAS PÚBLICAS / CATÁLOGO VISTA PREVIA) -->
+  <!-- VISTA 1: INICIO UNIFICADO -->
   <div id="view-home" class="panel home-hub-panel">
+    <div id="fileProtocolBanner" class="pc-warning-banner hidden" style="margin-top:0;margin-bottom:14px;">
+      Abriste el archivo directamente con doble clic (<code>file://</code>). Para probarlo en local usa <strong>Live Server</strong> en VS Code o <code>npx serve</code> para que el navegador permita cargar módulos JS.
+    </div>
+
     <div class="brand-header">
       <div class="brand-title-wrap">
         <div class="brand-mark">SM</div>
@@ -22,7 +26,6 @@
       <button type="button" class="secondary icon-btn muteToggleBtn" title="Activar o silenciar sonido">🔊</button>
     </div>
 
-    <!-- Guirnalda geométrica navideña -->
     <div class="garland-bar">
       <svg viewBox="0 0 1000 18" preserveAspectRatio="none" width="100%" height="18">
         <path d="M0 3 Q 125 14, 250 3 T 500 3 T 750 3 T 1000 3" fill="none" stroke="#355249" stroke-width="1.5"/>
@@ -38,7 +41,6 @@
     </div>
 
     <div class="home-grid">
-      <!-- COLUMNA IZQUIERDA: PERFIL MONOCROMÁTICO + CREAR O UNIRSE A SALA -->
       <div class="home-card">
         <div class="section-heading">
           <h2>Tu Perfil y Sala</h2>
@@ -72,7 +74,6 @@
         </div>
       </div>
 
-      <!-- COLUMNA DERECHA: SALAS PÚBLICAS EN VIVO + CATÁLOGO DE JUEGOS -->
       <div style="display: flex; flex-direction: column; gap: 16px;">
         <div class="home-card public-rooms-box" style="margin-bottom: 0;">
           <div class="section-heading">
@@ -127,7 +128,7 @@
     <button type="button" id="cancelInviteBtn" class="secondary">Ir al inicio</button>
   </div>
 
-  <!-- VISTA 3: SALA UNIFICADA (LOBBY + JUEGOS + CHAT + ADMIN + VOTACIONES) -->
+  <!-- VISTA 3: SALA UNIFICADA -->
   <div id="view-room" class="panel room-layout hidden">
     <aside class="room-sidebar">
       <div class="room-header">
@@ -149,14 +150,12 @@
       <div class="status" id="statusText">En sala de espera...</div>
       <div id="gameControls"></div>
 
-      <!-- Controles de Administrador cuando hay una partida activa -->
       <div id="adminPlayingBar" class="admin-controls-grid hidden">
         <button type="button" id="adminPauseBtn" class="secondary">⏸ Pausar</button>
         <button type="button" id="adminRestartBtn" class="secondary">↻ Reiniciar</button>
         <button type="button" id="adminSwitchGameBtn" class="secondary">⇄ Juego</button>
       </div>
 
-      <!-- Chat persistente en Lobby y dentro de cada juego -->
       <div class="chat-box">
         <div class="chat-header">💬 Chat de la sala</div>
         <div id="chatMessages" class="chat-messages"></div>
@@ -168,10 +167,8 @@
     </aside>
 
     <main class="room-stage">
-      <!-- Contenedor de partida activa -->
       <div id="gameContainer" class="game-mount hidden"></div>
 
-      <!-- Lobby de selección de juego dentro de la sala -->
       <div id="roomLobbyContainer" class="room-lobby-view">
         <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
           <div>
@@ -200,7 +197,6 @@
         </div>
       </div>
 
-      <!-- Overlay de Pausa -->
       <div id="pauseOverlay" class="stage-overlay hidden">
         <div class="modal-card">
           <div style="font-size: 2rem; margin-bottom: 6px;">⏸️</div>
@@ -210,7 +206,6 @@
         </div>
       </div>
 
-      <!-- Overlay de Votación Democrática en Salas Públicas -->
       <div id="voteOverlay" class="stage-overlay hidden">
         <div class="modal-card">
           <div style="font-size: 1.8rem; margin-bottom: 4px;">🗳️</div>
@@ -226,6 +221,13 @@
     </main>
   </div>
 
+  <script>
+    if (window.location.protocol === 'file:') {
+      var banner = document.getElementById('fileProtocolBanner');
+      if (banner) banner.classList.remove('hidden');
+    }
+  </script>
+
   <script type="module">
     import { MONO_PROFILES, renderAvatarBadge } from './js/profiles.js';
     import { sfx } from './js/audio.js';
@@ -237,8 +239,8 @@
 
     function isMobileDevice() {
       const mobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-      const smallTouch = navigator.maxTouchPoints > 1 && window.innerWidth < 1024;
-      return mobileUA || smallTouch || window.innerWidth < 860;
+      const touchScreen = navigator.maxTouchPoints > 1 && window.innerWidth < 820;
+      return mobileUA || touchScreen;
     }
 
     const GAME_ART = {
@@ -460,6 +462,14 @@
       });
     }
 
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"');
+    }
+
     function renderPublicRoomsList(rooms) {
       publicRoomsCache = rooms;
       const listEl = $('publicRoomsList');
@@ -510,14 +520,6 @@
       });
     }
 
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&')
-        .replace(/</g, '<')
-        .replace(/>/g, '>')
-        .replace(/"/g, '"');
-    }
-
     const generateCode = () => Math.random().toString(36).substring(2, 7).toUpperCase();
 
     async function enterUnifiedRoom({ roomCode, playerName, isCreator, roomType = 'private', roomName = '' }) {
@@ -531,6 +533,7 @@
       window.history.replaceState({}, '', `${window.location.pathname}?sala=${code}`);
       showView('view-room');
       $('roomCodeLabel').textContent = code;
+      $('roomTitleLabel').textContent = roomName.trim() || `Sala ${code}`;
 
       let activeGameInstance = null;
       let mountedSignature = '';
@@ -540,475 +543,476 @@
       let advertiseTimer = null;
       let voteCheckTimer = null;
 
-      const net = await connectUnifiedRoom({
-        roomCode: code,
-        playerName: name,
-        avatarId: selectedAvatarId,
-        isMobile: isMobileDevice(),
-        isCreator,
-        initialRoomConfig: {
-          roomType,
-          roomName: roomName.trim() || `Mesa de ${name}`,
-          selectedGame: preferredGameId,
-          playerCount: GAMES[preferredGameId]?.configurablePlayers ? 4 : 2
-        },
-        onPlayers: (list, myId) => {
-          const currentIds = new Set(list.map(p => p.id));
-          if (knownPeerIds !== null) {
-            let joined = false;
-            let left = false;
-            for (const id of currentIds) {
-              if (id !== myId && !knownPeerIds.has(id)) joined = true;
+      try {
+        const net = await connectUnifiedRoom({
+          roomCode: code,
+          playerName: name,
+          avatarId: selectedAvatarId,
+          isMobile: isMobileDevice(),
+          isCreator,
+          initialRoomConfig: {
+            roomType,
+            roomName: roomName.trim() || `Mesa de ${name}`,
+            selectedGame: preferredGameId,
+            playerCount: GAMES[preferredGameId]?.configurablePlayers ? 4 : 2
+          },
+          onPlayers: (list, myId) => {
+            const currentIds = new Set(list.map(p => p.id));
+            if (knownPeerIds !== null) {
+              let joined = false;
+              let left = false;
+              for (const id of currentIds) {
+                if (id !== myId && !knownPeerIds.has(id)) joined = true;
+              }
+              for (const oldId of knownPeerIds) {
+                if (oldId !== myId && !currentIds.has(oldId)) left = true;
+              }
+              if (joined) sfx.rivalJoin();
+              else if (left) sfx.rivalLeave();
             }
-            for (const oldId of knownPeerIds) {
-              if (oldId !== myId && !currentIds.has(oldId)) left = true;
-            }
-            if (joined) sfx.rivalJoin();
-            else if (left) sfx.rivalLeave();
-          }
-          knownPeerIds = currentIds;
+            knownPeerIds = currentIds;
 
+            const rState = net.getRoomState();
+            const seatTags = activeGameInstance ? activeGameInstance.getSeatTags() : [];
+
+            $('playersList').innerHTML = list.map(p => {
+              const seatTag = rState && rState.phase === 'PLAYING' && seatTags[p.index]
+                ? `<span class="badge" style="padding:1px 5px;font-size:0.64rem;">${seatTags[p.index]}</span>`
+                : '';
+              return `
+                <div class="player-row">
+                  <div class="player-row-left">
+                    ${renderAvatarBadge(p.avatarId, 22)}
+                    <span class="player-name-txt">${escapeHtml(p.name)} ${p.id === myId ? '(Tú)' : ''}</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:4px;">
+                    ${seatTag}
+                    ${p.isAdmin ? '<span class="admin-tag">ADMIN</span>' : ''}
+                  </div>
+                </div>
+              `;
+            }).join('');
+
+            if (activeGameInstance) {
+              activeGameInstance.updatePlayers(list);
+            }
+            renderRoomUI(net.getRoomState());
+          },
+          onRoomState: rState => {
+            renderRoomUI(rState);
+          },
+          onChat: (history, latestMsg) => {
+            const chatEl = $('chatMessages');
+            chatEl.innerHTML = history.map(m => {
+              if (m.system) {
+                return `<div class="chat-msg is-system">${escapeHtml(m.text)}</div>`;
+              }
+              return `
+                <div class="chat-msg">
+                  ${renderAvatarBadge(m.avatarId || 'snow', 20)}
+                  <div><span class="chat-author">${escapeHtml(m.senderName)}:</span><span>${escapeHtml(m.text)}</span></div>
+                </div>
+              `;
+            }).join('');
+            chatEl.scrollTop = chatEl.scrollHeight;
+
+            if (history.length > lastChatCount) {
+              lastChatCount = history.length;
+              if (latestMsg && !latestMsg.system && latestMsg.senderId !== net.userId) {
+                sfx.chatMsg();
+              }
+            }
+          },
+          onFull: () => {
+            sfx.rivalLeave();
+            alert('Esta sala ya tiene el máximo de 4 jugadores.');
+            window.location.href = window.location.pathname;
+          }
+        });
+
+        function unmountActiveGame() {
+          if (activeGameInstance && typeof activeGameInstance.destroy === 'function') {
+            activeGameInstance.destroy();
+          }
+          activeGameInstance = null;
+          mountedSignature = '';
+          $('gameContainer').innerHTML = '';
+          $('gameControls').innerHTML = '';
+        }
+
+        function executeAdminAction(action, targetGame = null, targetCount = null) {
           const rState = net.getRoomState();
-          const seatTags = activeGameInstance ? activeGameInstance.getSeatTags() : [];
+          if (!rState) return;
 
-          $('playersList').innerHTML = list.map(p => {
-            const seatTag = rState && rState.phase === 'PLAYING' && seatTags[p.index]
-              ? `<span class="badge" style="padding:1px 5px;font-size:0.64rem;">${seatTags[p.index]}</span>`
-              : '';
-            return `
-              <div class="player-row">
-                <div class="player-row-left">
-                  ${renderAvatarBadge(p.avatarId, 22)}
-                  <span class="player-name-txt">${escapeHtml(p.name)} ${p.id === myId ? '(Tú)' : ''}</span>
-                </div>
-                <div style="display:flex;align-items:center;gap:4px;">
-                  ${seatTag}
-                  ${p.isAdmin ? '<span class="admin-tag">ADMIN</span>' : ''}
-                </div>
-              </div>
-            `;
-          }).join('');
-
-          if (activeGameInstance) {
-            activeGameInstance.updatePlayers(list);
-          }
-          renderRoomUI(net.getRoomState());
-        },
-        onRoomState: rState => {
-          renderRoomUI(rState);
-        },
-        onChat: (history, latestMsg) => {
-          const chatEl = $('chatMessages');
-          chatEl.innerHTML = history.map(m => {
-            if (m.system) {
-              return `<div class="chat-msg is-system">${escapeHtml(m.text)}</div>`;
-            }
-            return `
-              <div class="chat-msg">
-                ${renderAvatarBadge(m.avatarId || 'snow', 20)}
-                <div><span class="chat-author">${escapeHtml(m.senderName)}:</span><span>${escapeHtml(m.text)}</span></div>
-              </div>
-            `;
-          }).join('');
-          chatEl.scrollTop = chatEl.scrollHeight;
-
-          if (history.length > lastChatCount) {
-            lastChatCount = history.length;
-            if (latestMsg && !latestMsg.system && latestMsg.senderId !== net.userId) {
-              sfx.chatMsg();
-            }
-          }
-        },
-        onFull: () => {
-          sfx.rivalLeave();
-          alert('Esta sala ya tiene el máximo de 4 jugadores.');
-          window.location.href = window.location.pathname;
-        }
-      });
-
-      function unmountActiveGame() {
-        if (activeGameInstance && typeof activeGameInstance.destroy === 'function') {
-          activeGameInstance.destroy();
-        }
-        activeGameInstance = null;
-        mountedSignature = '';
-        $('gameContainer').innerHTML = '';
-        $('gameControls').innerHTML = '';
-      }
-
-      function executeAdminAction(action, targetGame = null, targetCount = null) {
-        const rState = net.getRoomState();
-        if (!rState) return;
-
-        if (action === 'PAUSE') {
-          net.setRoomState(prev => ({ ...prev, isPaused: true, activeVote: null }));
-          net.pushSystemChat('⏸️ Partida pausada.');
-        } else if (action === 'RESUME') {
-          net.setRoomState(prev => ({ ...prev, isPaused: false, activeVote: null }));
-          net.pushSystemChat('▶️ Partida reanudada.');
-        } else if (action === 'RESTART') {
-          const gameDef = GAMES[rState.selectedGame];
-          if (!gameDef) return;
-          const freshConfig = gameDef.getConfig(rState.playerCount);
-          net.setRoomState(prev => ({
-            ...prev,
-            isPaused: false,
-            activeVote: null,
-            gameState: freshConfig.initialState
-          }));
-          net.pushSystemChat(`↻ Partida de ${gameDef.name} reiniciada.`);
-        } else if (action === 'CHANGE_GAME') {
-          const nextGameId = targetGame || rState.selectedGame;
-          const gameDef = GAMES[nextGameId];
-          if (!gameDef) return;
-          const nextCount = gameDef.configurablePlayers
-            ? (targetCount || rState.playerCount || 4)
-            : 2;
-
-          if (targetGame) {
-            const freshConfig = gameDef.getConfig(nextCount);
+          if (action === 'PAUSE') {
+            net.setRoomState(prev => ({ ...prev, isPaused: true, activeVote: null }));
+            net.pushSystemChat('⏸️ Partida pausada.');
+          } else if (action === 'RESUME') {
+            net.setRoomState(prev => ({ ...prev, isPaused: false, activeVote: null }));
+            net.pushSystemChat('▶️ Partida reanudada.');
+          } else if (action === 'RESTART') {
+            const gameDef = GAMES[rState.selectedGame];
+            if (!gameDef) return;
+            const freshConfig = gameDef.getConfig(rState.playerCount);
             net.setRoomState(prev => ({
               ...prev,
-              phase: 'PLAYING',
-              selectedGame: nextGameId,
-              playerCount: nextCount,
               isPaused: false,
               activeVote: null,
               gameState: freshConfig.initialState
             }));
-            net.pushSystemChat(`🎲 Cambio de juego a ${gameDef.name} (${nextCount} jug.).`);
-          } else {
-            net.setRoomState(prev => ({
-              ...prev,
-              phase: 'LOBBY',
-              isPaused: false,
-              activeVote: null,
-              gameState: null
-            }));
-            net.pushSystemChat('📋 La sala volvió al selector de juegos.');
+            net.pushSystemChat(`↻ Partida de ${gameDef.name} reiniciada.`);
+          } else if (action === 'CHANGE_GAME') {
+            const nextGameId = targetGame || rState.selectedGame;
+            const gameDef = GAMES[nextGameId];
+            if (!gameDef) return;
+            const nextCount = gameDef.configurablePlayers
+              ? (targetCount || rState.playerCount || 4)
+              : 2;
+
+            if (targetGame) {
+              const freshConfig = gameDef.getConfig(nextCount);
+              net.setRoomState(prev => ({
+                ...prev,
+                phase: 'PLAYING',
+                selectedGame: nextGameId,
+                playerCount: nextCount,
+                isPaused: false,
+                activeVote: null,
+                gameState: freshConfig.initialState
+              }));
+              net.pushSystemChat(`🎲 Cambio de juego a ${gameDef.name} (${nextCount} jug.).`);
+            } else {
+              net.setRoomState(prev => ({
+                ...prev,
+                phase: 'LOBBY',
+                isPaused: false,
+                activeVote: null,
+                gameState: null
+              }));
+              net.pushSystemChat('📋 La sala volvió al selector de juegos.');
+            }
           }
         }
-      }
 
-      function requestAdminAction(action, labelText, targetGame = null, targetCount = null) {
-        const rState = net.getRoomState();
-        const players = net.getPlayers();
-        if (!rState || rState.adminId !== net.userId) return;
-        if (rState.activeVote) return;
+        function requestAdminAction(action, labelText, targetGame = null, targetCount = null) {
+          const rState = net.getRoomState();
+          const players = net.getPlayers();
+          if (!rState || rState.adminId !== net.userId) return;
+          if (rState.activeVote) return;
 
-        sfx.click();
+          sfx.click();
 
-        if (rState.roomType === 'private' || players.length <= 1) {
-          executeAdminAction(action, targetGame, targetCount);
-          return;
-        }
-
-        const voteId = `v-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-        net.setRoomState(prev => ({
-          ...prev,
-          activeVote: {
-            id: voteId,
-            action,
-            label: labelText,
-            targetGame,
-            targetCount,
-            proposedBy: net.userId,
-            proposedByName: name,
-            votes: {},
-            expiresAt: Date.now() + 15000
+          if (rState.roomType === 'private' || players.length <= 1) {
+            executeAdminAction(action, targetGame, targetCount);
+            return;
           }
-        }));
-        net.pushSystemChat(`🗳️ ${name} propone: ${labelText}. ¡Voten ahora!`);
-      }
 
-      function evaluatePublicVote(rState) {
-        if (!rState || !rState.activeVote) return;
-        const vote = rState.activeVote;
-        const players = net.getPlayers();
-        const eligible = players.filter(p => p.id !== vote.proposedBy);
+          const voteId = `v-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+          net.setRoomState(prev => ({
+            ...prev,
+            activeVote: {
+              id: voteId,
+              action,
+              label: labelText,
+              targetGame,
+              targetCount,
+              proposedBy: net.userId,
+              proposedByName: name,
+              votes: {},
+              expiresAt: Date.now() + 15000
+            }
+          }));
+          net.pushSystemChat(`🗳️ ${name} propone: ${labelText}. ¡Voten ahora!`);
+        }
 
-        if (eligible.length === 0) {
-          if (rState.adminId === net.userId) {
-            executeAdminAction(vote.action, vote.targetGame, vote.targetCount);
+        function evaluatePublicVote(rState) {
+          if (!rState || !rState.activeVote) return;
+          const vote = rState.activeVote;
+          const players = net.getPlayers();
+          const eligible = players.filter(p => p.id !== vote.proposedBy);
+
+          if (eligible.length === 0) {
+            if (rState.adminId === net.userId) {
+              executeAdminAction(vote.action, vote.targetGame, vote.targetCount);
+            }
+            return;
           }
-          return;
-        }
 
-        let yes = 0;
-        let no = 0;
-        for (const p of eligible) {
-          if (vote.votes[p.id] === true) yes++;
-          else if (vote.votes[p.id] === false) no++;
-        }
+          let yes = 0;
+          let no = 0;
+          for (const p of eligible) {
+            if (vote.votes[p.id] === true) yes++;
+            else if (vote.votes[p.id] === false) no++;
+          }
 
-        const allVoted = yes + no >= eligible.length;
-        const expired = Date.now() >= vote.expiresAt;
+          const allVoted = yes + no >= eligible.length;
+          const expired = Date.now() >= vote.expiresAt;
 
-        if ((allVoted || expired) && rState.adminId === net.userId) {
-          if (yes > no) {
-            net.pushSystemChat(`✅ Votación aprobada (${yes} a favor, ${no} en contra).`);
-            executeAdminAction(vote.action, vote.targetGame, vote.targetCount);
-          } else {
-            net.setRoomState(prev => ({ ...prev, activeVote: null }));
-            net.pushSystemChat(`❌ Votación rechazada (${yes} a favor, ${no} en contra).`);
+          if ((allVoted || expired) && rState.adminId === net.userId) {
+            if (yes > no) {
+              net.pushSystemChat(`✅ Votación aprobada (${yes} a favor, ${no} en contra).`);
+              executeAdminAction(vote.action, vote.targetGame, vote.targetCount);
+            } else {
+              net.setRoomState(prev => ({ ...prev, activeVote: null }));
+              net.pushSystemChat(`❌ Votación rechazada (${yes} a favor, ${no} en contra).`);
+            }
           }
         }
-      }
 
-      function renderRoomUI(rState) {
-        if (!rState) return;
-        const players = net.getPlayers();
-        const isAdmin = rState.adminId === net.userId;
+        function renderRoomUI(rState) {
+          if (!rState) return;
+          const players = net.getPlayers();
+          const isAdmin = rState.adminId === net.userId;
 
-        $('roomTitleLabel').textContent = rState.roomName || `Sala ${code}`;
-        const badgeEl = $('roomTypeBadge');
-        badgeEl.textContent = rState.roomType === 'public' ? 'Pública' : 'Privada';
-        badgeEl.className = `room-type-pill ${rState.roomType}`;
+          $('roomTitleLabel').textContent = rState.roomName || `Sala ${code}`;
+          const badgeEl = $('roomTypeBadge');
+          badgeEl.textContent = rState.roomType === 'public' ? 'Pública' : 'Privada';
+          badgeEl.className = `room-type-pill ${rState.roomType}`;
 
-        // Anunciar sala pública al directorio mientras seas el admin
-        if (isAdmin && rState.roomType === 'public' && publicDirClient) {
-          publicDirClient.announceRoom({
-            code,
-            roomName: rState.roomName,
-            hostName: name,
-            hostAvatar: selectedAvatarId,
-            gameId: rState.selectedGame,
-            phase: rState.phase,
-            playersCount: players.length,
-            maxPlayers: 4
-          });
-        }
-
-        // Gestión de Pausa
-        $('pauseOverlay').classList.toggle('hidden', !(rState.phase === 'PLAYING' && rState.isPaused));
-        $('resumeFromOverlayBtn').classList.toggle('hidden', !isAdmin);
-        $('resumeFromOverlayBtn').onclick = () => requestAdminAction('RESUME', 'reanudar la partida');
-
-        // Gestión de Votación Emergente
-        const vote = rState.activeVote;
-        if (vote) {
-          if (lastVoteId !== vote.id) {
-            lastVoteId = vote.id;
-            sfx.votePrompt();
-          }
-          $('voteOverlay').classList.remove('hidden');
-          const secsLeft = Math.max(0, Math.ceil((vote.expiresAt - Date.now()) / 1000));
-          $('voteDescription').innerHTML = `El administrador <strong>${escapeHtml(vote.proposedByName)}</strong> quiere <strong>${escapeHtml(vote.label)}</strong>. (${secsLeft}s)`;
-
-          const isProposer = vote.proposedBy === net.userId;
-          const alreadyVoted = Object.prototype.hasOwnProperty.call(vote.votes, net.userId);
-          $('voteActionsRow').classList.toggle('hidden', isProposer || alreadyVoted);
-
-          $('voteYesBtn').onclick = () => {
-            sfx.click();
-            net.castVote(vote.id, true);
-          };
-          $('voteNoBtn').onclick = () => {
-            sfx.uiClose();
-            net.castVote(vote.id, false);
-          };
-
-          const vals = Object.values(vote.votes);
-          const yesCount = vals.filter(v => v === true).length;
-          const noCount = vals.filter(v => v === false).length;
-          $('voteStatusTally').textContent = isProposer
-            ? `Esperando respuesta de los jugadores... (Sí: ${yesCount} · No: ${noCount})`
-            : alreadyVoted
-              ? `Tu voto fue registrado (Sí: ${yesCount} · No: ${noCount})`
-              : `Votos actuales — Sí: ${yesCount} · No: ${noCount}`;
-
-          evaluatePublicVote(rState);
-        } else {
-          lastVoteId = null;
-          $('voteOverlay').classList.add('hidden');
-        }
-
-        // FASE 1: LOBBY DE SELECCIÓN DE JUEGO DENTRO DE LA SALA
-        if (rState.phase === 'LOBBY') {
-          unmountActiveGame();
-          $('gameContainer').classList.add('hidden');
-          $('adminPlayingBar').classList.add('hidden');
-          $('roomLobbyContainer').classList.remove('hidden');
-
-          const selectedDef = GAMES[rState.selectedGame] || GAMES.parchis;
-          const hasMobilePlayer = players.some(p => p.isMobile);
-
-          $('statusText').textContent = `En sala (${players.length}/4) · Elegido: ${selectedDef.name}`;
-          $('lobbyHeading').textContent = isAdmin
-            ? 'Elige el juego para iniciar'
-            : `Juego seleccionado: ${selectedDef.name}`;
-          $('lobbySubheading').textContent = rState.roomType === 'public'
-            ? 'Sala pública: los cambios durante la partida se deciden por votación.'
-            : 'Sala privada: el administrador controla el ritmo de la partida.';
-
-          $('lobbyGamesGrid').innerHTML = Object.values(GAMES).map(g => {
-            const blockedMobile = g.pcOnly && hasMobilePlayer;
-            const isSel = g.id === selectedDef.id;
-            return `
-              <div class="lobby-game-option ${isSel ? 'selected' : ''} ${!isAdmin || blockedMobile ? 'disabled-opt' : ''}" data-lobby-game="${g.id}">
-                <div class="lobby-game-thumb">${GAME_ART[g.id]}</div>
-                <div>
-                  <div style="font-weight:700;font-size:0.95rem;">${g.name}</div>
-                  <div style="font-size:0.76rem;color:var(--muted);">${blockedMobile ? 'Bloqueado (hay jugador en móvil)' : g.playersText}</div>
-                </div>
-              </div>
-            `;
-          }).join('');
-
-          if (isAdmin) {
-            $('lobbyGamesGrid').querySelectorAll('.lobby-game-option').forEach(opt => {
-              opt.onclick = () => {
-                const gId = opt.dataset.lobbyGame;
-                const gObj = GAMES[gId];
-                if (gObj.pcOnly && hasMobilePlayer) {
-                  sfx.rivalLeave();
-                  alert('No puedes elegir UNO mientras haya un jugador conectado desde teléfono.');
-                  return;
-                }
-                sfx.selectGame();
-                const nextCount = gObj.configurablePlayers ? Math.max(2, Math.min(4, players.length || 4)) : 2;
-                net.setRoomState(prev => ({
-                  ...prev,
-                  selectedGame: gId,
-                  playerCount: nextCount
-                }));
-              };
+          if (isAdmin && rState.roomType === 'public' && publicDirClient) {
+            publicDirClient.announceRoom({
+              code,
+              roomName: rState.roomName,
+              hostName: name,
+              hostAvatar: selectedAvatarId,
+              gameId: rState.selectedGame,
+              phase: rState.phase,
+              playersCount: players.length,
+              maxPlayers: 4
             });
           }
 
-          $('lobbyPlayerCountWrap').classList.toggle('hidden', !selectedDef.configurablePlayers);
-          $('lobbyCountControls').querySelectorAll('.seg-btn').forEach(btn => {
-            const cnt = Number(btn.dataset.count);
-            btn.classList.toggle('active', cnt === rState.playerCount);
-            btn.disabled = !isAdmin;
-            btn.onclick = () => {
-              if (!isAdmin) return;
-              sfx.uiAlt();
-              net.setRoomState(prev => ({ ...prev, playerCount: cnt }));
+          $('pauseOverlay').classList.toggle('hidden', !(rState.phase === 'PLAYING' && rState.isPaused));
+          $('resumeFromOverlayBtn').classList.toggle('hidden', !isAdmin);
+          $('resumeFromOverlayBtn').onclick = () => requestAdminAction('RESUME', 'reanudar la partida');
+
+          const vote = rState.activeVote;
+          if (vote) {
+            if (lastVoteId !== vote.id) {
+              lastVoteId = vote.id;
+              sfx.votePrompt();
+            }
+            $('voteOverlay').classList.remove('hidden');
+            const secsLeft = Math.max(0, Math.ceil((vote.expiresAt - Date.now()) / 1000));
+            $('voteDescription').innerHTML = `El administrador <strong>${escapeHtml(vote.proposedByName)}</strong> quiere <strong>${escapeHtml(vote.label)}</strong>. (${secsLeft}s)`;
+
+            const isProposer = vote.proposedBy === net.userId;
+            const alreadyVoted = Object.prototype.hasOwnProperty.call(vote.votes, net.userId);
+            $('voteActionsRow').classList.toggle('hidden', isProposer || alreadyVoted);
+
+            $('voteYesBtn').onclick = () => {
+              sfx.click();
+              net.castVote(vote.id, true);
             };
-          });
+            $('voteNoBtn').onclick = () => {
+              sfx.uiClose();
+              net.castVote(vote.id, false);
+            };
 
-          $('lobbyAdminStartWrap').classList.toggle('hidden', !isAdmin);
-          $('lobbyGuestWaitMsg').classList.toggle('hidden', isAdmin);
+            const vals = Object.values(vote.votes);
+            const yesCount = vals.filter(v => v === true).length;
+            const noCount = vals.filter(v => v === false).length;
+            $('voteStatusTally').textContent = isProposer
+              ? `Esperando respuesta de los jugadores... (Sí: ${yesCount} · No: ${noCount})`
+              : alreadyVoted
+                ? `Tu voto fue registrado (Sí: ${yesCount} · No: ${noCount})`
+                : `Votos actuales — Sí: ${yesCount} · No: ${noCount}`;
 
-          const needed = selectedDef.configurablePlayers ? rState.playerCount : 2;
-          const canStartNow = players.length >= needed && !(selectedDef.pcOnly && hasMobilePlayer);
-          const startBtn = $('startMatchBtn');
-          startBtn.disabled = !canStartNow;
-          startBtn.textContent = canStartNow
-            ? `▶ Iniciar ${selectedDef.name} (${needed} jug.)`
-            : `Esperando jugadores (${players.length}/${needed})...`;
+            evaluatePublicVote(rState);
+          } else {
+            lastVoteId = null;
+            $('voteOverlay').classList.add('hidden');
+          }
 
-          startBtn.onclick = () => {
-            if (!isAdmin || !canStartNow) return;
-            sfx.selectGame();
-            const cfg = selectedDef.getConfig(needed);
-            net.setRoomState(prev => ({
-              ...prev,
-              phase: 'PLAYING',
-              playerCount: needed,
-              isPaused: false,
-              activeVote: null,
-              gameState: cfg.initialState
-            }));
-            net.pushSystemChat(`🎮 ¡Comenzó la partida de ${selectedDef.name}!`);
+          if (rState.phase === 'LOBBY') {
+            unmountActiveGame();
+            $('gameContainer').classList.add('hidden');
+            $('adminPlayingBar').classList.add('hidden');
+            $('roomLobbyContainer').classList.remove('hidden');
+
+            const selectedDef = GAMES[rState.selectedGame] || GAMES.parchis;
+            const hasMobilePlayer = players.some(p => p.isMobile);
+
+            $('statusText').textContent = `En sala (${players.length}/4) · Elegido: ${selectedDef.name}`;
+            $('lobbyHeading').textContent = isAdmin
+              ? 'Elige el juego para iniciar'
+              : `Juego seleccionado: ${selectedDef.name}`;
+            $('lobbySubheading').textContent = rState.roomType === 'public'
+              ? 'Sala pública: los cambios durante la partida se deciden por votación.'
+              : 'Sala privada: el administrador controla el ritmo de la partida.';
+
+            $('lobbyGamesGrid').innerHTML = Object.values(GAMES).map(g => {
+              const blockedMobile = g.pcOnly && hasMobilePlayer;
+              const isSel = g.id === selectedDef.id;
+              return `
+                <div class="lobby-game-option ${isSel ? 'selected' : ''} ${!isAdmin || blockedMobile ? 'disabled-opt' : ''}" data-lobby-game="${g.id}">
+                  <div class="lobby-game-thumb">${GAME_ART[g.id]}</div>
+                  <div>
+                    <div style="font-weight:700;font-size:0.95rem;">${g.name}</div>
+                    <div style="font-size:0.76rem;color:var(--muted);">${blockedMobile ? 'Bloqueado (hay jugador en móvil)' : g.playersText}</div>
+                  </div>
+                </div>
+              `;
+            }).join('');
+
+            if (isAdmin) {
+              $('lobbyGamesGrid').querySelectorAll('.lobby-game-option').forEach(opt => {
+                opt.onclick = () => {
+                  const gId = opt.dataset.lobbyGame;
+                  const gObj = GAMES[gId];
+                  if (gObj.pcOnly && hasMobilePlayer) {
+                    sfx.rivalLeave();
+                    alert('No puedes elegir UNO mientras haya un jugador conectado desde teléfono.');
+                    return;
+                  }
+                  sfx.selectGame();
+                  const nextCount = gObj.configurablePlayers ? Math.max(2, Math.min(4, players.length || 4)) : 2;
+                  net.setRoomState(prev => ({
+                    ...prev,
+                    selectedGame: gId,
+                    playerCount: nextCount
+                  }));
+                };
+              });
+            }
+
+            $('lobbyPlayerCountWrap').classList.toggle('hidden', !selectedDef.configurablePlayers);
+            $('lobbyCountControls').querySelectorAll('.seg-btn').forEach(btn => {
+              const cnt = Number(btn.dataset.count);
+              btn.classList.toggle('active', cnt === rState.playerCount);
+              btn.disabled = !isAdmin;
+              btn.onclick = () => {
+                if (!isAdmin) return;
+                sfx.uiAlt();
+                net.setRoomState(prev => ({ ...prev, playerCount: cnt }));
+              };
+            });
+
+            $('lobbyAdminStartWrap').classList.toggle('hidden', !isAdmin);
+            $('lobbyGuestWaitMsg').classList.toggle('hidden', isAdmin);
+
+            const needed = selectedDef.configurablePlayers ? rState.playerCount : 2;
+            const canStartNow = players.length >= needed && !(selectedDef.pcOnly && hasMobilePlayer);
+            const startBtn = $('startMatchBtn');
+            startBtn.disabled = !canStartNow;
+            startBtn.textContent = canStartNow
+              ? `▶ Iniciar ${selectedDef.name} (${needed} jug.)`
+              : `Esperando jugadores (${players.length}/${needed})...`;
+
+            startBtn.onclick = () => {
+              if (!isAdmin || !canStartNow) return;
+              sfx.selectGame();
+              const cfg = selectedDef.getConfig(needed);
+              net.setRoomState(prev => ({
+                ...prev,
+                phase: 'PLAYING',
+                playerCount: needed,
+                isPaused: false,
+                activeVote: null,
+                gameState: cfg.initialState
+              }));
+              net.pushSystemChat(`🎮 ¡Comenzó la partida de ${selectedDef.name}!`);
+            };
+            return;
+          }
+
+          $('roomLobbyContainer').classList.add('hidden');
+          $('gameContainer').classList.remove('hidden');
+          $('adminPlayingBar').classList.toggle('hidden', !isAdmin);
+
+          const pauseBtn = $('adminPauseBtn');
+          pauseBtn.textContent = rState.isPaused ? '▶ Seguir' : '⏸ Pausar';
+          pauseBtn.onclick = () => {
+            if (rState.isPaused) requestAdminAction('RESUME', 'reanudar la partida');
+            else requestAdminAction('PAUSE', 'pausar la partida');
           };
-          return;
+
+          $('adminRestartBtn').onclick = () => {
+            requestAdminAction('RESTART', 'reiniciar la partida actual');
+          };
+
+          $('adminSwitchGameBtn').onclick = () => {
+            requestAdminAction('CHANGE_GAME', 'cambiar de juego en la sala');
+          };
+
+          const activeDef = GAMES[rState.selectedGame] || GAMES.tictactoe;
+          const sig = `${activeDef.id}-${rState.playerCount}`;
+
+          if (mountedSignature !== sig) {
+            unmountActiveGame();
+            mountedSignature = sig;
+            activeGameInstance = activeDef.mount(
+              $('gameContainer'),
+              $('gameControls'),
+              $('statusText'),
+              net,
+              rState.playerCount
+            );
+            activeGameInstance.updatePlayers(players);
+          }
+
+          if (activeGameInstance && rState.gameState) {
+            activeGameInstance.updateState(rState.gameState);
+          }
         }
 
-        // FASE 2: PARTIDA ACTIVA EN CURSO
-        $('roomLobbyContainer').classList.add('hidden');
-        $('gameContainer').classList.remove('hidden');
-        $('adminPlayingBar').classList.toggle('hidden', !isAdmin);
+        advertiseTimer = setInterval(() => {
+          const rState = net.getRoomState();
+          if (rState && rState.adminId === net.userId && rState.roomType === 'public' && publicDirClient) {
+            publicDirClient.announceRoom({
+              code,
+              roomName: rState.roomName,
+              hostName: name,
+              hostAvatar: selectedAvatarId,
+              gameId: rState.selectedGame,
+              phase: rState.phase,
+              playersCount: net.getPlayers().length,
+              maxPlayers: 4
+            });
+          }
+        }, 3000);
 
-        const pauseBtn = $('adminPauseBtn');
-        pauseBtn.textContent = rState.isPaused ? '▶ Seguir' : '⏸ Pausar';
-        pauseBtn.onclick = () => {
-          if (rState.isPaused) requestAdminAction('RESUME', 'reanudar la partida');
-          else requestAdminAction('PAUSE', 'pausar la partida');
+        voteCheckTimer = setInterval(() => {
+          const rState = net.getRoomState();
+          if (rState && rState.activeVote) {
+            renderRoomUI(rState);
+          }
+        }, 1000);
+
+        $('chatForm').onsubmit = e => {
+          e.preventDefault();
+          const input = $('chatInput');
+          if (!input.value.trim()) return;
+          sfx.click();
+          net.sendUserChat(input.value);
+          input.value = '';
         };
 
-        $('adminRestartBtn').onclick = () => {
-          requestAdminAction('RESTART', 'reiniciar la partida actual');
+        $('copyLinkBtn').onclick = () => {
+          sfx.uiNotify();
+          navigator.clipboard.writeText(window.location.href);
+          $('copyLinkBtn').textContent = '¡Copiado!';
+          setTimeout(() => ($('copyLinkBtn').textContent = 'Link'), 2000);
         };
 
-        $('adminSwitchGameBtn').onclick = () => {
-          requestAdminAction('CHANGE_GAME', 'cambiar de juego en la sala');
+        $('leaveRoomBtn').onclick = () => {
+          sfx.uiClose();
+          clearInterval(advertiseTimer);
+          clearInterval(voteCheckTimer);
+          const rState = net.getRoomState();
+          if (rState && rState.adminId === net.userId && rState.roomType === 'public' && publicDirClient) {
+            publicDirClient.closeRoom(code);
+          }
+          net.leave();
+          setTimeout(() => {
+            window.location.href = window.location.pathname;
+          }, 180);
         };
-
-        const activeDef = GAMES[rState.selectedGame] || GAMES.tictactoe;
-        const sig = `${activeDef.id}-${rState.playerCount}`;
-
-        if (mountedSignature !== sig) {
-          unmountActiveGame();
-          mountedSignature = sig;
-          activeGameInstance = activeDef.mount(
-            $('gameContainer'),
-            $('gameControls'),
-            $('statusText'),
-            net,
-            rState.playerCount
-          );
-          activeGameInstance.updatePlayers(players);
-        }
-
-        if (activeGameInstance && rState.gameState) {
-          activeGameInstance.updateState(rState.gameState);
-        }
+      } catch (err) {
+        console.error('Error entrando a la sala:', err);
+        alert('No se pudo inicializar la sala. Verifica tu conexión a internet y recarga la página.');
+        showView('view-home');
       }
-
-      advertiseTimer = setInterval(() => {
-        const rState = net.getRoomState();
-        if (rState && rState.adminId === net.userId && rState.roomType === 'public' && publicDirClient) {
-          publicDirClient.announceRoom({
-            code,
-            roomName: rState.roomName,
-            hostName: name,
-            hostAvatar: selectedAvatarId,
-            gameId: rState.selectedGame,
-            phase: rState.phase,
-            playersCount: net.getPlayers().length,
-            maxPlayers: 4
-          });
-        }
-      }, 3000);
-
-      voteCheckTimer = setInterval(() => {
-        const rState = net.getRoomState();
-        if (rState && rState.activeVote) {
-          renderRoomUI(rState);
-        }
-      }, 1000);
-
-      $('chatForm').onsubmit = e => {
-        e.preventDefault();
-        const input = $('chatInput');
-        if (!input.value.trim()) return;
-        sfx.click();
-        net.sendUserChat(input.value);
-        input.value = '';
-      };
-
-      $('copyLinkBtn').onclick = () => {
-        sfx.uiNotify();
-        navigator.clipboard.writeText(window.location.href);
-        $('copyLinkBtn').textContent = '¡Copiado!';
-        setTimeout(() => ($('copyLinkBtn').textContent = 'Link'), 2000);
-      };
-
-      $('leaveRoomBtn').onclick = () => {
-        sfx.uiClose();
-        clearInterval(advertiseTimer);
-        clearInterval(voteCheckTimer);
-        const rState = net.getRoomState();
-        if (rState && rState.adminId === net.userId && rState.roomType === 'public' && publicDirClient) {
-          publicDirClient.closeRoom(code);
-        }
-        net.leave();
-        setTimeout(() => {
-          window.location.href = window.location.pathname;
-        }, 180);
-      };
     }
 
     $('createUnifiedRoomBtn').onclick = () => {
