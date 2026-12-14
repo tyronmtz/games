@@ -16,7 +16,9 @@ const CATEGORIES = [
 ];
 
 const MAX_ROUNDS = 5;
-const ROUND_SECONDS = 60;
+const DEFAULT_ROUND_SECONDS = 120;
+const SPIN_DURATION_MS = 3200;
+const PRE_ROUND_COUNTDOWN_SEC = 10;
 
 function pickNextLetter(usedLetters = []) {
   const available = LETTERS.filter(l => !usedLetters.includes(l));
@@ -59,7 +61,8 @@ function injectStopStyles() {
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 10px;
+      padding-bottom: 12px;
     }
 
     .stop-topbar {
@@ -67,10 +70,10 @@ function injectStopStyles() {
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      background: rgba(13, 23, 36, 0.85);
+      background: rgba(13, 23, 36, 0.88);
       border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 12px;
-      padding: 12px 16px;
+      padding: 10px 14px;
       flex-wrap: wrap;
     }
 
@@ -81,19 +84,34 @@ function injectStopStyles() {
     }
 
     .stop-letter-tile {
-      width: 48px;
-      height: 48px;
+      width: 46px;
+      height: 46px;
       border-radius: 10px;
       background: #dc2626;
       color: #ffffff;
-      font-size: 1.65rem;
+      font-size: 1.6rem;
       font-weight: 800;
       display: flex;
       align-items: center;
       justify-content: center;
-      letter-spacing: 0;
       box-shadow: 0 6px 16px rgba(220, 38, 38, 0.32);
       flex-shrink: 0;
+      transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+
+    .stop-letter-tile.is-spinning {
+      background: #1e3a5f;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.2);
+    }
+
+    .stop-letter-tile.is-locked-in {
+      animation: stopLetterPop 0.38s ease;
+    }
+
+    @keyframes stopLetterPop {
+      0% { transform: scale(0.82); }
+      60% { transform: scale(1.1); }
+      100% { transform: scale(1); }
     }
 
     .stop-round-meta {
@@ -104,7 +122,7 @@ function injectStopStyles() {
 
     .stop-round-title {
       font-weight: 700;
-      font-size: 0.98rem;
+      font-size: 0.95rem;
       color: #f8fafc;
     }
 
@@ -117,8 +135,8 @@ function injectStopStyles() {
       display: flex;
       flex-direction: column;
       align-items: flex-end;
-      gap: 5px;
-      min-width: 120px;
+      gap: 4px;
+      min-width: 118px;
     }
 
     .stop-timer-readout {
@@ -127,7 +145,7 @@ function injectStopStyles() {
       gap: 5px;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
-      font-size: 0.95rem;
+      font-size: 0.94rem;
       color: #e2e8f0;
     }
 
@@ -136,8 +154,8 @@ function injectStopStyles() {
     }
 
     .stop-timer-track {
-      width: 130px;
-      height: 6px;
+      width: 124px;
+      height: 5px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.1);
       overflow: hidden;
@@ -153,10 +171,45 @@ function injectStopStyles() {
       background: #dc2626;
     }
 
+    .stop-draw-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: rgba(18, 34, 54, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 12px 16px;
+      flex-wrap: wrap;
+    }
+
+    .stop-draw-status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.9rem;
+      color: #f1f5f9;
+      font-weight: 600;
+    }
+
+    .stop-countdown-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(220, 38, 38, 0.2);
+      border: 1px solid rgba(220, 38, 38, 0.45);
+      color: #fca5a5;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      font-size: 0.9rem;
+    }
+
     .stop-categories-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
+      gap: 10px;
     }
 
     @media (max-width: 620px) {
@@ -166,14 +219,18 @@ function injectStopStyles() {
     }
 
     .stop-field-card {
-      background: rgba(13, 23, 36, 0.78);
+      background: rgba(13, 23, 36, 0.8);
       border: 1px solid rgba(255, 255, 255, 0.09);
       border-radius: 10px;
-      padding: 10px 12px;
+      padding: 8px 11px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      transition: border-color 0.18s ease;
+      gap: 5px;
+      transition: border-color 0.18s ease, opacity 0.18s ease;
+    }
+
+    .stop-field-card.is-locked-card {
+      opacity: 0.58;
     }
 
     .stop-field-card.is-valid {
@@ -188,7 +245,7 @@ function injectStopStyles() {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 0.78rem;
+      font-size: 0.77rem;
       font-weight: 600;
       color: #cbd5e1;
     }
@@ -209,12 +266,17 @@ function injectStopStyles() {
     .stop-field-input {
       width: 100%;
       margin: 0 !important;
-      padding: 9px 11px !important;
-      font-size: 0.94rem !important;
-      background: rgba(8, 15, 25, 0.85) !important;
+      padding: 8px 10px !important;
+      font-size: 0.92rem !important;
+      background: rgba(8, 15, 25, 0.88) !important;
       border: 1px solid rgba(255, 255, 255, 0.12) !important;
       border-radius: 8px !important;
       color: #f8fafc !important;
+    }
+
+    .stop-field-input:disabled {
+      cursor: not-allowed;
+      color: #64748b !important;
     }
 
     .stop-field-input:focus {
@@ -227,15 +289,15 @@ function injectStopStyles() {
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      background: rgba(13, 23, 36, 0.85);
+      background: rgba(13, 23, 36, 0.88);
       border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 12px;
-      padding: 12px 16px;
+      padding: 10px 14px;
       flex-wrap: wrap;
     }
 
     .stop-progress-txt {
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       color: #94a3b8;
     }
 
@@ -245,8 +307,8 @@ function injectStopStyles() {
       color: #ffffff !important;
       font-weight: 800 !important;
       letter-spacing: 0.04em;
-      padding: 10px 22px !important;
-      min-width: 150px;
+      padding: 9px 20px !important;
+      min-width: 145px;
     }
 
     .stop-big-btn:hover:not(:disabled) {
@@ -258,38 +320,24 @@ function injectStopStyles() {
       cursor: not-allowed;
     }
 
-    .stop-review-banner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 14px;
-      border-radius: 10px;
-      background: rgba(13, 23, 36, 0.85);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      font-size: 0.84rem;
-      color: #cbd5e1;
-      flex-wrap: wrap;
-    }
-
     .stop-review-table-wrap {
       width: 100%;
       overflow-x: auto;
       border-radius: 12px;
       border: 1px solid rgba(255, 255, 255, 0.1);
-      background: rgba(13, 23, 36, 0.88);
+      background: rgba(13, 23, 36, 0.9);
     }
 
     .stop-review-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       text-align: left;
     }
 
     .stop-review-table th,
     .stop-review-table td {
-      padding: 9px 11px;
+      padding: 7px 10px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.07);
       vertical-align: middle;
     }
@@ -298,7 +346,7 @@ function injectStopStyles() {
       background: rgba(255, 255, 255, 0.03);
       color: #94a3b8;
       font-weight: 600;
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       text-transform: uppercase;
       letter-spacing: 0.03em;
     }
@@ -307,20 +355,28 @@ function injectStopStyles() {
       display: inline-flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       width: 100%;
       padding: 5px 8px;
       border-radius: 7px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       background: rgba(255, 255, 255, 0.04);
       color: #f1f5f9;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       cursor: pointer;
       text-align: left;
     }
 
     .stop-word-chip:hover:not(:disabled) {
-      border-color: rgba(255, 255, 255, 0.28);
+      border-color: rgba(255, 255, 255, 0.34);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .stop-word-chip.is-self {
+      cursor: default;
+      border-style: dashed;
+      border-color: rgba(255, 255, 255, 0.14);
+      opacity: 0.88;
     }
 
     .stop-word-chip.is-invalid {
@@ -338,7 +394,7 @@ function injectStopStyles() {
     }
 
     .stop-pts-pill {
-      font-size: 0.7rem;
+      font-size: 0.69rem;
       font-weight: 700;
       padding: 1px 6px;
       border-radius: 999px;
@@ -370,9 +426,9 @@ function injectStopStyles() {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 11px 14px;
+      padding: 10px 14px;
       border-radius: 10px;
-      background: rgba(13, 23, 36, 0.85);
+      background: rgba(13, 23, 36, 0.88);
       border: 1px solid rgba(255, 255, 255, 0.1);
     }
 
@@ -384,18 +440,22 @@ function injectStopStyles() {
   document.head.appendChild(style);
 }
 
-export function createStopConfig(playerCount = 4) {
+export function createStopConfig(playerCount = 4, roundDurationSec = DEFAULT_ROUND_SECONDS) {
   const firstLetter = pickNextLetter([]);
+  const cleanDuration = Number(roundDurationSec) > 0 ? Number(roundDurationSec) : DEFAULT_ROUND_SECONDS;
   return {
     playerCount,
     initialState: {
-      phase: 'WRITING',
+      phase: 'DRAWING',
       round: 1,
       maxRounds: MAX_ROUNDS,
       letter: firstLetter,
       usedLetters: [firstLetter],
-      roundStartedAt: Date.now(),
-      roundDurationSec: ROUND_SECONDS,
+      drawStartedAt: Date.now(),
+      spinDurationMs: SPIN_DURATION_MS,
+      countdownDurationSec: PRE_ROUND_COUNTDOWN_SEC,
+      roundStartedAt: null,
+      roundDurationSec: cleanDuration,
       stoppedBy: null,
       stoppedByName: '',
       submissions: {},
@@ -416,6 +476,10 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
   let hasSubmittedRound = false;
   let pausedElapsedMs = 0;
   let lastPauseTick = null;
+  let lastSpinIndex = -1;
+  let hasPlayedRevealSound = false;
+  let lastCountdownSecShown = null;
+  let transitioningToWriting = false;
 
   function resetLocalAnswers() {
     localAnswers = {};
@@ -478,6 +542,34 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
     return { cellPoints, roundTotals };
   }
 
+  function transitionDrawingToWriting() {
+    if (transitioningToWriting) return;
+    transitioningToWriting = true;
+
+    const latest = net.getState();
+    if (!latest || latest.phase !== 'DRAWING') return;
+
+    sfx.selectGame();
+
+    if (isAdmin()) {
+      net.setState({
+        ...latest,
+        phase: 'WRITING',
+        roundStartedAt: Date.now()
+      });
+    } else {
+      state = {
+        ...latest,
+        phase: 'WRITING',
+        roundStartedAt: Date.now()
+      };
+      activePhase = 'WRITING';
+      pausedElapsedMs = 0;
+      lastPauseTick = null;
+      renderWritingView(false);
+    }
+  }
+
   function triggerStop(reason = 'button') {
     const latest = net.getState();
     if (!latest || latest.phase !== 'WRITING') return;
@@ -532,7 +624,15 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
   function getRemainingSeconds() {
     if (!state || state.phase !== 'WRITING') return 0;
     const elapsed = Math.max(0, Date.now() - (state.roundStartedAt || Date.now()) - pausedElapsedMs);
-    return Math.max(0, (state.roundDurationSec || ROUND_SECONDS) - Math.floor(elapsed / 1000));
+    const totalSec = state.roundDurationSec || DEFAULT_ROUND_SECONDS;
+    return Math.max(0, totalSec - Math.floor(elapsed / 1000));
+  }
+
+  function formatDurationMMSS(seconds) {
+    const safe = Math.max(0, Math.floor(seconds));
+    const mins = String(Math.floor(safe / 60)).padStart(2, '0');
+    const secs = String(safe % 60).padStart(2, '0');
+    return `${mins}:${secs}`;
   }
 
   function updateTimerDisplay() {
@@ -541,24 +641,35 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
     if (!readout || !fill || state.phase !== 'WRITING') return;
 
     const left = getRemainingSeconds();
-    const total = state.roundDurationSec || ROUND_SECONDS;
+    const total = state.roundDurationSec || DEFAULT_ROUND_SECONDS;
     const pct = Math.max(0, Math.min(100, (left / total) * 100));
-    const mins = String(Math.floor(left / 60)).padStart(2, '0');
-    const secs = String(left % 60).padStart(2, '0');
 
-    readout.innerHTML = `<span class="ms-icon">timer</span> ${mins}:${secs}`;
-    readout.classList.toggle('is-urgent', left <= 10);
+    readout.innerHTML = `<span class="ms-icon">timer</span> ${formatDurationMMSS(left)}`;
+    readout.classList.toggle('is-urgent', left <= 15);
     fill.style.width = `${pct}%`;
-    fill.classList.toggle('is-urgent', left <= 10);
+    fill.classList.toggle('is-urgent', left <= 15);
   }
 
   function updateWritingControlsState() {
+    const locked = state.phase === 'DRAWING';
     let validCount = 0;
+
     CATEGORIES.forEach(cat => {
       const val = localAnswers[cat.key] || '';
       const trimmed = val.trim();
       const card = boardEl.querySelector(`[data-stop-card="${cat.key}"]`);
       const hint = boardEl.querySelector(`[data-stop-hint="${cat.key}"]`);
+
+      if (locked) {
+        if (card) {
+          card.classList.add('is-locked-card');
+          card.classList.remove('is-valid', 'is-wrong-letter');
+        }
+        if (hint) hint.textContent = 'Espera el inicio';
+        return;
+      }
+
+      if (card) card.classList.remove('is-locked-card');
 
       if (!trimmed) {
         if (card) card.classList.remove('is-valid', 'is-wrong-letter');
@@ -581,32 +692,118 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
 
     const progEl = boardEl.querySelector('#stopProgressTxt');
     if (progEl) {
-      progEl.textContent = `${validCount} de ${CATEGORIES.length} categorías listas`;
+      progEl.textContent = locked
+        ? 'Los campos se habilitarán al terminar la cuenta regresiva.'
+        : `${validCount} de ${CATEGORIES.length} categorías listas`;
     }
 
     const stopBtn = boardEl.querySelector('#stopTriggerBtn');
     if (stopBtn) {
-      stopBtn.disabled = validCount < CATEGORIES.length;
+      stopBtn.disabled = locked || validCount < CATEGORIES.length;
     }
   }
 
-  function renderWritingView() {
-    statusEl.textContent = `Ronda ${state.round}/${state.maxRounds} · Letra ${state.letter}`;
+  function updateDrawingAnimation() {
+    if (!state || state.phase !== 'DRAWING') return;
+    const elapsed = Math.max(0, Date.now() - (state.drawStartedAt || Date.now()) - pausedElapsedMs);
+    const spinMs = state.spinDurationMs || SPIN_DURATION_MS;
+    const countdownSec = state.countdownDurationSec || PRE_ROUND_COUNTDOWN_SEC;
+    const totalPreMs = spinMs + countdownSec * 1000;
+
+    const tileEl = boardEl.querySelector('#stopLetterTile');
+    const titleEl = boardEl.querySelector('#stopRoundTitle');
+    const subEl = boardEl.querySelector('#stopRoundSub');
+    const drawBannerEl = boardEl.querySelector('#stopDrawBanner');
+    const drawTextEl = boardEl.querySelector('#stopDrawStatusTxt');
+    const countdownPillEl = boardEl.querySelector('#stopCountdownPill');
+
+    if (elapsed < spinMs) {
+      const progress = elapsed / spinMs;
+      const eased = 1 - Math.pow(1 - progress, 2.3);
+      const stepIndex = Math.floor(eased * 28);
+      const shownLetter = LETTERS[stepIndex % LETTERS.length];
+
+      if (stepIndex !== lastSpinIndex) {
+        lastSpinIndex = stepIndex;
+        sfx.click();
+      }
+
+      if (tileEl) {
+        tileEl.textContent = shownLetter;
+        tileEl.classList.add('is-spinning');
+        tileEl.classList.remove('is-locked-in');
+      }
+      if (titleEl) titleEl.textContent = `Ronda ${state.round} de ${state.maxRounds} · Sorteando letra`;
+      if (subEl) subEl.textContent = 'Preparando la letra de esta ronda...';
+      if (drawTextEl) {
+        drawTextEl.innerHTML = `<span class="ms-icon">casino</span> Sorteando letra...`;
+      }
+      if (countdownPillEl) {
+        countdownPillEl.innerHTML = `<span class="ms-icon">hourglass_top</span> Sorteo`;
+      }
+      statusEl.textContent = `Ronda ${state.round}/${state.maxRounds} · Sorteando letra...`;
+      return;
+    }
+
+    if (!hasPlayedRevealSound) {
+      hasPlayedRevealSound = true;
+      sfx.uiNotify();
+      if (tileEl) {
+        tileEl.textContent = state.letter;
+        tileEl.classList.remove('is-spinning');
+        tileEl.classList.add('is-locked-in');
+      }
+    } else if (tileEl && tileEl.textContent !== state.letter) {
+      tileEl.textContent = state.letter;
+      tileEl.classList.remove('is-spinning');
+    }
+
+    const countdownElapsedMs = elapsed - spinMs;
+    const secsLeft = Math.max(0, countdownSec - Math.floor(countdownElapsedMs / 1000));
+
+    if (secsLeft !== lastCountdownSecShown && secsLeft > 0 && secsLeft <= 3) {
+      sfx.click();
+    }
+    lastCountdownSecShown = secsLeft;
+
+    if (titleEl) titleEl.textContent = `Ronda ${state.round} de ${state.maxRounds} · Letra ${state.letter}`;
+    if (subEl) subEl.innerHTML = `La letra elegida es <strong>${escapeHtml(state.letter)}</strong>. Prepárate para escribir.`;
+    if (drawBannerEl) drawBannerEl.classList.remove('hidden');
+    if (drawTextEl) {
+      drawTextEl.innerHTML = `<span class="ms-icon">campaign</span> Letra elegida: <strong>${escapeHtml(state.letter)}</strong>`;
+    }
+    if (countdownPillEl) {
+      countdownPillEl.innerHTML = `<span class="ms-icon">timer</span> Empieza en ${secsLeft}s`;
+    }
+    statusEl.textContent = `Letra ${state.letter} · Empieza en ${secsLeft}s`;
+
+    if (elapsed >= totalPreMs) {
+      transitionDrawingToWriting();
+    }
+  }
+
+  function renderWritingView(isLocked = false) {
+    const totalSec = state.roundDurationSec || DEFAULT_ROUND_SECONDS;
+    statusEl.textContent = isLocked
+      ? `Ronda ${state.round}/${state.maxRounds} · Sorteo`
+      : `Ronda ${state.round}/${state.maxRounds} · Letra ${state.letter}`;
     controlsEl.innerHTML = '';
 
     boardEl.innerHTML = `
       <div class="stop-wrap">
         <div class="stop-topbar">
           <div class="stop-letter-box">
-            <div class="stop-letter-tile">${escapeHtml(state.letter)}</div>
+            <div id="stopLetterTile" class="stop-letter-tile ${isLocked ? 'is-spinning' : ''}">${isLocked ? '?' : escapeHtml(state.letter)}</div>
             <div class="stop-round-meta">
-              <div class="stop-round-title">Ronda ${state.round} de ${state.maxRounds}</div>
-              <div class="stop-round-sub">Completa todas las categorías con la letra <strong>${escapeHtml(state.letter)}</strong></div>
+              <div id="stopRoundTitle" class="stop-round-title">Ronda ${state.round} de ${state.maxRounds}</div>
+              <div id="stopRoundSub" class="stop-round-sub">
+                ${isLocked ? 'Sorteando letra...' : `Completa todas las categorías con la letra <strong>${escapeHtml(state.letter)}</strong>`}
+              </div>
             </div>
           </div>
           <div class="stop-timer-box">
             <div id="stopTimerReadout" class="stop-timer-readout">
-              <span class="ms-icon">timer</span> 01:00
+              <span class="ms-icon">timer</span> ${formatDurationMMSS(totalSec)}
             </div>
             <div class="stop-timer-track">
               <div id="stopTimerFill" class="stop-timer-fill" style="width:100%;"></div>
@@ -614,12 +811,21 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
           </div>
         </div>
 
+        <div id="stopDrawBanner" class="stop-draw-banner ${isLocked ? '' : 'hidden'}">
+          <div id="stopDrawStatusTxt" class="stop-draw-status">
+            <span class="ms-icon">casino</span> Sorteando letra...
+          </div>
+          <div id="stopCountdownPill" class="stop-countdown-pill">
+            <span class="ms-icon">hourglass_top</span> Sorteo
+          </div>
+        </div>
+
         <div class="stop-categories-grid">
           ${CATEGORIES.map(cat => `
-            <div class="stop-field-card" data-stop-card="${cat.key}">
+            <div class="stop-field-card ${isLocked ? 'is-locked-card' : ''}" data-stop-card="${cat.key}">
               <div class="stop-field-head">
                 <span>${cat.label}</span>
-                <span class="stop-field-hint" data-stop-hint="${cat.key}">Empieza con ${escapeHtml(state.letter)}</span>
+                <span class="stop-field-hint" data-stop-hint="${cat.key}">${isLocked ? 'Espera el inicio' : `Empieza con ${escapeHtml(state.letter)}`}</span>
               </div>
               <input
                 type="text"
@@ -628,6 +834,7 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
                 placeholder="${cat.placeholder}"
                 maxlength="28"
                 autocomplete="off"
+                ${isLocked ? 'disabled' : ''}
                 value="${escapeHtml(localAnswers[cat.key] || '')}"
               />
             </div>
@@ -645,12 +852,14 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
 
     boardEl.querySelectorAll('[data-stop-input]').forEach(input => {
       input.oninput = () => {
+        if (state.phase !== 'WRITING') return;
         localAnswers[input.dataset.stopInput] = input.value;
         updateWritingControlsState();
       };
       input.onkeydown = e => {
         if (e.key === 'Enter') {
           e.preventDefault();
+          if (state.phase !== 'WRITING') return;
           const inputs = Array.from(boardEl.querySelectorAll('[data-stop-input]'));
           const idx = inputs.indexOf(input);
           if (idx >= 0 && idx < inputs.length - 1) {
@@ -668,12 +877,15 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
       stopBtn.onclick = () => triggerStop('button');
     }
 
-    updateTimerDisplay();
-    updateWritingControlsState();
-
-    const firstInput = boardEl.querySelector('[data-stop-input="nombre"]');
-    if (firstInput && window.innerWidth >= 768) {
-      firstInput.focus();
+    if (isLocked) {
+      updateDrawingAnimation();
+    } else {
+      updateTimerDisplay();
+      updateWritingControlsState();
+      const firstInput = boardEl.querySelector('[data-stop-input="nombre"]');
+      if (firstInput && window.innerWidth >= 768) {
+        firstInput.focus();
+      }
     }
   }
 
@@ -695,7 +907,7 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
             <div class="stop-letter-tile">${escapeHtml(state.letter)}</div>
             <div class="stop-round-meta">
               <div class="stop-round-title">Revisión · Ronda ${state.round} de ${state.maxRounds}</div>
-              <div class="stop-round-sub">${stopOrigin} · Haz clic en una palabra para invalidarla</div>
+              <div class="stop-round-sub">${stopOrigin} · Valida o invalida las respuestas de los demás jugadores</div>
             </div>
           </div>
         </div>
@@ -707,9 +919,9 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
                 <th>Categoría</th>
                 ${players.map(p => `
                   <th>
-                    <div style="display:flex;align-items:center;gap:6px;color:#f8fafc;text-transform:none;font-size:0.82rem;">
+                    <div style="display:flex;align-items:center;gap:6px;color:#f8fafc;text-transform:none;font-size:0.8rem;">
                       ${renderAvatarBadge(p.avatarId, 18)}
-                      <span>${escapeHtml(p.name)}</span>
+                      <span>${escapeHtml(p.name)}${p.id === net.userId ? ' (Tú)' : ''}</span>
                     </div>
                   </th>
                 `).join('')}
@@ -725,6 +937,7 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
                     const pts = cellPoints[cellKey] || 0;
                     const wrongStart = rawWord && !startsWithRoundLetter(rawWord, state.letter);
                     const manuallyInvalid = Boolean(state.invalidations?.[cellKey]);
+                    const isSelf = p.id === net.userId;
 
                     if (!rawWord) {
                       return `<td><span class="stop-word-chip is-empty">—</span></td>`;
@@ -736,13 +949,21 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
                         ? 'stop-pts-50'
                         : 'stop-pts-0';
 
+                    const disabledAttr = wrongStart || isSelf ? 'disabled' : '';
+                    const titleText = wrongStart
+                      ? 'No empieza con la letra de la ronda'
+                      : isSelf
+                        ? 'Solo los demás jugadores pueden validar tus respuestas'
+                        : 'Clic para validar o invalidar';
+
                     return `
                       <td>
                         <button
                           type="button"
-                          class="stop-word-chip ${wrongStart || manuallyInvalid ? 'is-invalid' : ''}"
+                          class="stop-word-chip ${wrongStart || manuallyInvalid ? 'is-invalid' : ''} ${isSelf ? 'is-self' : ''}"
                           data-toggle-cell="${cellKey}"
-                          ${wrongStart ? 'disabled title="No empieza con la letra de la ronda"' : 'title="Clic para validar o invalidar"'}
+                          ${disabledAttr}
+                          title="${titleText}"
                         >
                           <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(rawWord)}</span>
                           <span class="stop-pts-pill ${badgeClass}">+${pts}</span>
@@ -781,6 +1002,7 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
     boardEl.querySelectorAll('[data-toggle-cell]').forEach(btn => {
       btn.onclick = () => {
         const key = btn.dataset.toggleCell;
+        if (!key || key.startsWith(`${net.userId}:`)) return;
         const latest = net.getState();
         if (!latest || latest.phase !== 'REVIEW') return;
         sfx.click();
@@ -820,18 +1042,21 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
           const nextLetter = pickNextLetter(latest.usedLetters || []);
           net.setState({
             ...latest,
-            phase: 'WRITING',
+            phase: 'DRAWING',
             round: nextRound,
             letter: nextLetter,
             usedLetters: [...(latest.usedLetters || []), nextLetter],
-            roundStartedAt: Date.now(),
+            drawStartedAt: Date.now(),
+            spinDurationMs: SPIN_DURATION_MS,
+            countdownDurationSec: PRE_ROUND_COUNTDOWN_SEC,
+            roundStartedAt: null,
             stoppedBy: null,
             stoppedByName: '',
             submissions: {},
             invalidations: {},
             scores: updatedScores
           });
-          net.pushSystemChat(`Ronda ${nextRound}: letra ${nextLetter}.`);
+          net.pushSystemChat(`Ronda ${nextRound}: sorteando letra...`);
         }
       };
     }
@@ -851,7 +1076,7 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
         <div class="stop-topbar">
           <div class="stop-letter-box">
             <div class="stop-letter-tile" style="background:#4e9650;box-shadow:none;">
-              <span class="ms-icon" style="font-size:28px;">emoji_events</span>
+              <span class="ms-icon" style="font-size:26px;">emoji_events</span>
             </div>
             <div class="stop-round-meta">
               <div class="stop-round-title">Resultados finales · Stop</div>
@@ -887,9 +1112,10 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
     if (againBtn) {
       againBtn.onclick = () => {
         sfx.selectGame();
-        const fresh = createStopConfig(players.length).initialState;
+        const duration = state.roundDurationSec || DEFAULT_ROUND_SECONDS;
+        const fresh = createStopConfig(players.length, duration).initialState;
         net.setState(fresh);
-        net.pushSystemChat(`Nueva partida de Stop · Letra ${fresh.letter}.`);
+        net.pushSystemChat('Nueva partida de Stop · Sorteando letra...');
       };
     }
   }
@@ -899,17 +1125,37 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
 
     const roundChanged = activeRoundNum !== state.round || activePhase !== state.phase;
     if (roundChanged) {
+      const wasSameRoundTransition = activeRoundNum === state.round && activePhase === 'DRAWING' && state.phase === 'WRITING';
       activeRoundNum = state.round;
       activePhase = state.phase;
       pausedElapsedMs = 0;
       lastPauseTick = null;
 
-      if (state.phase === 'WRITING') {
+      if (state.phase === 'DRAWING') {
         hasSubmittedRound = false;
+        lastSpinIndex = -1;
+        hasPlayedRevealSound = false;
+        lastCountdownSecShown = null;
+        transitioningToWriting = false;
         resetLocalAnswers();
-        renderWritingView();
+        renderWritingView(true);
         return;
       }
+
+      if (state.phase === 'WRITING') {
+        transitioningToWriting = false;
+        if (!wasSameRoundTransition) {
+          hasSubmittedRound = false;
+          resetLocalAnswers();
+        }
+        renderWritingView(false);
+        return;
+      }
+    }
+
+    if (state.phase === 'DRAWING') {
+      updateDrawingAnimation();
+      return;
     }
 
     if (state.phase === 'WRITING') {
@@ -929,7 +1175,9 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
   }
 
   const tickTimer = setInterval(() => {
-    if (!state || state.phase !== 'WRITING') return;
+    if (!state) return;
+    if (state.phase !== 'DRAWING' && state.phase !== 'WRITING') return;
+
     const rState = net.getRoomState();
     if (rState && rState.isPaused) {
       if (lastPauseTick === null) lastPauseTick = Date.now();
@@ -940,12 +1188,18 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
       lastPauseTick = null;
     }
 
-    updateTimerDisplay();
-
-    if (getRemainingSeconds() <= 0 && isAdmin()) {
-      triggerStop('timeout');
+    if (state.phase === 'DRAWING') {
+      updateDrawingAnimation();
+      return;
     }
-  }, 250);
+
+    if (state.phase === 'WRITING') {
+      updateTimerDisplay();
+      if (getRemainingSeconds() <= 0 && isAdmin()) {
+        triggerStop('timeout');
+      }
+    }
+  }, 120);
 
   syncUI();
 

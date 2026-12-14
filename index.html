@@ -50,6 +50,27 @@
       border-color: rgba(255, 255, 255, 0.09) !important;
     }
 
+    .room-stage {
+      min-height: 0 !important;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      display: flex !important;
+      flex-direction: column !important;
+    }
+
+    #gameContainer {
+      width: 100%;
+      min-height: 0;
+      flex: 1 1 auto;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center;
+      justify-content: flex-start !important;
+      padding: 6px 4px;
+    }
+
     .ms-icon {
       font-family: 'Material Symbols Outlined';
       font-weight: normal;
@@ -400,6 +421,15 @@
           </div>
         </div>
 
+        <div id="lobbyStopDurationWrap" class="hidden">
+          <label style="margin-top: 0;">Tiempo por ronda</label>
+          <div class="segmented-control" id="lobbyStopDurationControls">
+            <button type="button" class="seg-btn" data-duration="60">1 min</button>
+            <button type="button" class="seg-btn active" data-duration="120">2 min</button>
+            <button type="button" class="seg-btn" data-duration="180">3 min</button>
+          </div>
+        </div>
+
         <div id="lobbyAdminStartWrap">
           <button type="button" id="startMatchBtn" class="emerald-btn">
             <span class="ms-icon">play_arrow</span> Iniciar partida
@@ -551,7 +581,7 @@
         playersText: '2 a 4 jugadores',
         pcOnly: false,
         configurablePlayers: true,
-        getConfig: count => createStopConfig(count),
+        getConfig: (count, rState) => createStopConfig(count, rState?.stopDurationSec || 120),
         mount: (boardEl, controlsEl, statusEl, net, count) =>
           mountStop(boardEl, controlsEl, statusEl, net, count)
       },
@@ -825,7 +855,8 @@
             roomType,
             roomName: roomName.trim() || `Sala de ${name}`,
             selectedGame: preferredGameId,
-            playerCount: GAMES[preferredGameId]?.configurablePlayers ? 4 : 2
+            playerCount: GAMES[preferredGameId]?.configurablePlayers ? 4 : 2,
+            stopDurationSec: 120
           },
           onPlayers: (list, myId) => {
             const currentIds = new Set(list.map(p => p.id));
@@ -907,7 +938,7 @@
           } else if (action === 'RESTART') {
             const gameDef = GAMES[rState.selectedGame];
             if (!gameDef) return;
-            const freshConfig = gameDef.getConfig(rState.playerCount);
+            const freshConfig = gameDef.getConfig(rState.playerCount, rState);
             net.setRoomState(prev => ({
               ...prev,
               isPaused: false,
@@ -924,7 +955,7 @@
               : 2;
 
             if (targetGame) {
-              const freshConfig = gameDef.getConfig(nextCount);
+              const freshConfig = gameDef.getConfig(nextCount, rState);
               net.setRoomState(prev => ({
                 ...prev,
                 phase: 'PLAYING',
@@ -1144,6 +1175,20 @@
               };
             });
 
+            const isStop = selectedDef.id === 'stop';
+            const activeStopDur = Number(rState.stopDurationSec) || 120;
+            $('lobbyStopDurationWrap').classList.toggle('hidden', !isStop);
+            $('lobbyStopDurationControls').querySelectorAll('.seg-btn').forEach(btn => {
+              const dur = Number(btn.dataset.duration);
+              btn.classList.toggle('active', dur === activeStopDur);
+              btn.disabled = !isAdmin;
+              btn.onclick = () => {
+                if (!isAdmin) return;
+                sfx.uiAlt();
+                net.setRoomState(prev => ({ ...prev, stopDurationSec: dur }));
+              };
+            });
+
             $('lobbyAdminStartWrap').classList.toggle('hidden', !isAdmin);
             $('lobbyGuestWaitMsg').classList.toggle('hidden', isAdmin);
 
@@ -1158,7 +1203,7 @@
             startBtn.onclick = () => {
               if (!isAdmin || !canStartNow) return;
               sfx.selectGame();
-              const cfg = selectedDef.getConfig(needed);
+              const cfg = selectedDef.getConfig(needed, rState);
               net.setRoomState(prev => ({
                 ...prev,
                 phase: 'PLAYING',
