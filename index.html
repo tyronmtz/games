@@ -301,8 +301,12 @@
             </span>
           </div>
         `;
+        card.onmouseenter = () => {
+          if (!locked) sfx.hoverCard();
+        };
         card.onclick = () => {
           if (locked) {
+            sfx.rivalLeave();
             alert('UNO está diseñado exclusivamente para pantallas de PC. Abre esta página desde tu computadora para jugarlo.');
             return;
           }
@@ -325,7 +329,7 @@
 
     document.querySelectorAll('.seg-btn').forEach(btn => {
       btn.onclick = () => {
-        sfx.click();
+        sfx.uiAlt();
         selectedPlayerCount = Number(btn.dataset.count);
         document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
@@ -341,6 +345,7 @@
 
       if (!game) return alert('Juego no disponible.');
       if (game.pcOnly && isMobileDevice()) {
+        sfx.rivalLeave();
         return alert('Este juego solo está disponible en PC.');
       }
       if (!code) return alert('Ingresa un código de sala válido.');
@@ -361,6 +366,7 @@
       $('roomCodeLabel').textContent = code;
 
       let gameInstance = null;
+      let knownPlayerIds = null;
 
       const net = await connectRoom({
         appId: `salas-clasicos-${gameKey}-${playerCount}-v1`,
@@ -369,6 +375,28 @@
         maxUsers: config.maxUsers,
         initialState: config.initialState,
         onPlayers: (list, myId) => {
+          const currentIds = new Set(list.map(p => p.id));
+
+          if (knownPlayerIds !== null) {
+            let someoneJoined = false;
+            let someoneLeft = false;
+
+            for (const id of currentIds) {
+              if (id !== myId && !knownPlayerIds.has(id)) {
+                someoneJoined = true;
+              }
+            }
+            for (const oldId of knownPlayerIds) {
+              if (oldId !== myId && !currentIds.has(oldId)) {
+                someoneLeft = true;
+              }
+            }
+
+            if (someoneJoined) sfx.rivalJoin();
+            else if (someoneLeft) sfx.rivalLeave();
+          }
+          knownPlayerIds = currentIds;
+
           const tags = gameInstance ? gameInstance.getSeatTags() : ['J1', 'J2', 'J3', 'J4'];
           $('playersList').innerHTML = list
             .map(p => `<div><strong>[${tags[p.index] || '?'}]</strong> ${p.name} ${p.id === myId ? '(Tú)' : ''}</div>`)
@@ -379,8 +407,11 @@
           if (gameInstance) gameInstance.updateState(next);
         },
         onFull: () => {
-          alert('Esta sala ya alcanzó el límite de jugadores.');
-          window.location.href = window.location.pathname;
+          sfx.rivalLeave();
+          setTimeout(() => {
+            alert('Esta sala ya alcanzó el límite de jugadores.');
+            window.location.href = window.location.pathname;
+          }, 180);
         }
       });
 
@@ -391,7 +422,7 @@
     }
 
     $('backToCatalogBtn').onclick = () => {
-      sfx.click();
+      sfx.uiClose();
       showView('view-catalog');
     };
 
@@ -404,18 +435,21 @@
     };
 
     $('copyLinkBtn').onclick = () => {
-      sfx.click();
+      sfx.uiNotify();
       navigator.clipboard.writeText(window.location.href);
       $('copyLinkBtn').textContent = '¡Copiado!';
       setTimeout(() => $('copyLinkBtn').textContent = 'Copiar link', 2000);
     };
 
     $('leaveRoomBtn').onclick = () => {
-      window.location.href = window.location.pathname;
+      sfx.uiClose();
+      setTimeout(() => {
+        window.location.href = window.location.pathname;
+      }, 190);
     };
 
     $('cancelInviteBtn').onclick = () => {
-      sfx.click();
+      sfx.uiClose();
       window.history.replaceState({}, '', window.location.pathname);
       showView('view-catalog');
     };

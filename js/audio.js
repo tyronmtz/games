@@ -9,7 +9,13 @@ const SOUND_FILES = {
   centerOrUno: 'FichaEntrandoAlCentroOAlTocarUNO.mp3',
   dice: 'DadoGirando.mp3',
   win: 'Ganar.mp3',
-  lose: 'Perder.mp3'
+  lose: 'Perder.mp3',
+  rivalJoin: 'SoundRivalEntra.mp3',
+  rivalLeave: 'RivalAbandona.mp3',
+  ui1: 'UIsound1.mp3',
+  ui2: 'UIsound2.mp3',
+  uiClick: 'UIsoundClick.mp3',
+  uiClose: 'UIsoundClose.mp3'
 };
 
 const audioPool = {};
@@ -20,6 +26,8 @@ for (const [key, fileName] of Object.entries(SOUND_FILES)) {
   baseAudio.preload = 'auto';
   audioPool[key] = baseAudio;
 }
+
+let lastHoverTime = 0;
 
 function playSound(key, { volume = 0.85, rate = 1.0 } = {}) {
   if (muted) return;
@@ -41,14 +49,35 @@ export const sfx = {
   toggleMute() {
     muted = !muted;
     localStorage.setItem('sala_muted', String(muted));
-    if (!muted) playSound('selectGame', { volume: 0.65, rate: 1.15 });
+    if (!muted) playSound('uiClick', { volume: 0.85, rate: 1.0 });
     return muted;
   },
   selectGame() {
     playSound('selectGame', { volume: 0.9, rate: 1.0 });
   },
   click() {
-    playSound('selectGame', { volume: 0.5, rate: 1.25 });
+    playSound('uiClick', { volume: 0.85, rate: 1.0 });
+  },
+  uiClose() {
+    playSound('uiClose', { volume: 0.85, rate: 1.0 });
+  },
+  uiAlt() {
+    playSound('ui2', { volume: 0.75, rate: 1.0 });
+  },
+  uiNotify() {
+    playSound('ui1', { volume: 0.8, rate: 1.05 });
+  },
+  hoverCard() {
+    const now = Date.now();
+    if (now - lastHoverTime < 110) return;
+    lastHoverTime = now;
+    playSound('ui2', { volume: 0.28, rate: 1.15 });
+  },
+  rivalJoin() {
+    playSound('rivalJoin', { volume: 0.9, rate: 1.0 });
+  },
+  rivalLeave() {
+    playSound('rivalLeave', { volume: 0.9, rate: 1.0 });
   },
   step(stepIndex = 0) {
     const rate = Math.min(1.45, 1.15 + stepIndex * 0.04);
@@ -89,7 +118,7 @@ export const sfx = {
     playSound('lose', { volume: 0.75, rate: 1.15 });
   },
   turn() {
-    playSound('bonus', { volume: 0.4, rate: 1.2 });
+    playSound('ui1', { volume: 0.72, rate: 1.0 });
   },
   win() {
     playSound('win', { volume: 0.95, rate: 1.0 });

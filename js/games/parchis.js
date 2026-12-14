@@ -227,6 +227,7 @@ export function mountParchis(boardContainer, controlsEl, statusEl, net, rawCount
       eventType = 'SAFE';
       msg = `★ ${seatName(mySeat)} cayó en casilla segura`;
     } else if (state.dice === 6) {
+      eventType = 'SAFE';
       msg = `${seatName(mySeat)} sacó 6 y vuelve a tirar`;
     }
 

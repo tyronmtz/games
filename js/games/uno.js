@@ -617,6 +617,8 @@ export function mountUno(boardContainer, controlsEl, statusEl, net, rawCount = 4
           sfx.cardSpecial();
         } else if (next.lastEvent === 'DRAW') {
           sfx.cardDraw();
+        } else if (next.lastEvent === 'PASS') {
+          sfx.uiAlt();
         } else {
           sfx.cardPlay();
         }
