@@ -7,12 +7,16 @@ const LETTERS = [
 ];
 
 const CATEGORIES = [
-  { key: 'nombre', label: 'Nombre', placeholder: 'Ej. Mateo' },
-  { key: 'apellido', label: 'Apellido', placeholder: 'Ej. Martínez' },
-  { key: 'lugar', label: 'País / Ciudad', placeholder: 'Ej. Managua' },
-  { key: 'animal', label: 'Animal', placeholder: 'Ej. Mono' },
-  { key: 'comida', label: 'Fruta / Comida', placeholder: 'Ej. Mango' },
-  { key: 'objeto', label: 'Objeto', placeholder: 'Ej. Mesa' }
+  { key: 'nombre', label: 'Nombre' },
+  { key: 'apellido', label: 'Apellido' },
+  { key: 'lugar', label: 'País / Ciudad' },
+  { key: 'animal', label: 'Animal' },
+  { key: 'comida', label: 'Fruta / Comida' },
+  { key: 'color', label: 'Color' },
+  { key: 'objeto', label: 'Objeto' },
+  { key: 'profesion', label: 'Profesión' },
+  { key: 'entretenimiento', label: 'Película / Serie' },
+  { key: 'verbo', label: 'Verbo' }
 ];
 
 const MAX_ROUNDS = 5;
@@ -57,12 +61,12 @@ function injectStopStyles() {
   style.textContent = `
     .stop-wrap {
       width: 100%;
-      max-width: 780px;
+      max-width: 820px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
       gap: 10px;
-      padding-bottom: 12px;
+      padding-bottom: 14px;
     }
 
     .stop-topbar {
@@ -179,7 +183,7 @@ function injectStopStyles() {
       background: rgba(18, 34, 54, 0.92);
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 12px;
-      padding: 12px 16px;
+      padding: 11px 16px;
       flex-wrap: wrap;
     }
 
@@ -209,10 +213,10 @@ function injectStopStyles() {
     .stop-categories-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
+      gap: 9px;
     }
 
-    @media (max-width: 620px) {
+    @media (max-width: 640px) {
       .stop-categories-grid {
         grid-template-columns: 1fr;
       }
@@ -230,7 +234,7 @@ function injectStopStyles() {
     }
 
     .stop-field-card.is-locked-card {
-      opacity: 0.58;
+      opacity: 0.56;
     }
 
     .stop-field-card.is-valid {
@@ -238,29 +242,22 @@ function injectStopStyles() {
     }
 
     .stop-field-card.is-wrong-letter {
-      border-color: rgba(220, 38, 38, 0.55);
+      border-color: rgba(220, 38, 38, 0.65);
     }
 
     .stop-field-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 0.77rem;
+      font-size: 0.78rem;
       font-weight: 600;
       color: #cbd5e1;
     }
 
-    .stop-field-hint {
+    .stop-field-err {
       font-size: 0.7rem;
-      color: #64748b;
-    }
-
-    .stop-field-card.is-wrong-letter .stop-field-hint {
       color: #f87171;
-    }
-
-    .stop-field-card.is-valid .stop-field-hint {
-      color: #86efac;
+      font-weight: 600;
     }
 
     .stop-field-input {
@@ -320,83 +317,159 @@ function injectStopStyles() {
       cursor: not-allowed;
     }
 
-    .stop-review-table-wrap {
-      width: 100%;
-      overflow-x: auto;
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      background: rgba(13, 23, 36, 0.9);
+    /* REVISIÓN INDIVIDUAL Y VOTACIÓN */
+    .stop-stepper-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
     }
 
-    .stop-review-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.82rem;
-      text-align: left;
-    }
-
-    .stop-review-table th,
-    .stop-review-table td {
-      padding: 7px 10px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-      vertical-align: middle;
-    }
-
-    .stop-review-table th {
-      background: rgba(255, 255, 255, 0.03);
-      color: #94a3b8;
-      font-weight: 600;
-      font-size: 0.74rem;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-    }
-
-    .stop-word-chip {
+    .stop-step-pill {
       display: inline-flex;
       align-items: center;
-      justify-content: space-between;
       gap: 6px;
-      width: 100%;
-      padding: 5px 8px;
-      border-radius: 7px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #94a3b8;
+    }
+
+    .stop-step-pill.is-active {
+      background: rgba(78, 150, 80, 0.2);
+      border-color: rgba(78, 150, 80, 0.6);
+      color: #f8fafc;
+    }
+
+    .stop-step-pill.is-done {
+      color: #86efac;
+      border-color: rgba(134, 239, 172, 0.25);
+    }
+
+    .stop-review-player-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: rgba(18, 34, 54, 0.92);
       border: 1px solid rgba(255, 255, 255, 0.12);
-      background: rgba(255, 255, 255, 0.04);
-      color: #f1f5f9;
-      font-size: 0.8rem;
-      cursor: pointer;
-      text-align: left;
+      flex-wrap: wrap;
     }
 
-    .stop-word-chip:hover:not(:disabled) {
-      border-color: rgba(255, 255, 255, 0.34);
-      background: rgba(255, 255, 255, 0.08);
+    .stop-review-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
 
-    .stop-word-chip.is-self {
-      cursor: default;
-      border-style: dashed;
-      border-color: rgba(255, 255, 255, 0.14);
-      opacity: 0.88;
+    .stop-review-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(13, 23, 36, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      flex-wrap: wrap;
     }
 
-    .stop-word-chip.is-invalid {
+    .stop-review-row.is-rejected {
+      border-color: rgba(220, 38, 38, 0.4);
+      background: rgba(220, 38, 38, 0.07);
+    }
+
+    .stop-review-word-col {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 180px;
+      flex: 1 1 220px;
+    }
+
+    .stop-review-cat {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+
+    .stop-review-answer-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stop-review-answer-txt {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .stop-review-answer-txt.is-struck {
       text-decoration: line-through;
       color: #94a3b8;
-      background: rgba(220, 38, 38, 0.12);
-      border-color: rgba(220, 38, 38, 0.35);
     }
 
-    .stop-word-chip.is-empty {
+    .stop-review-answer-txt.is-blank {
       color: #64748b;
-      cursor: default;
-      background: transparent;
-      border-color: transparent;
+      font-weight: 500;
+      font-style: italic;
+    }
+
+    .stop-dup-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.71rem;
+      font-weight: 700;
+      background: rgba(245, 158, 11, 0.2);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+    }
+
+    .stop-review-controls-col {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stop-vote-btn {
+      padding: 5px 10px !important;
+      font-size: 0.78rem !important;
+      font-weight: 700 !important;
+      border-radius: 8px !important;
+      background: rgba(255, 255, 255, 0.05) !important;
+      border: 1px solid rgba(255, 255, 255, 0.14) !important;
+      color: #cbd5e1 !important;
+    }
+
+    .stop-vote-btn.is-approve.is-chosen {
+      background: rgba(78, 150, 80, 0.28) !important;
+      border-color: #4e9650 !important;
+      color: #bbf7d0 !important;
+    }
+
+    .stop-vote-btn.is-reject.is-chosen {
+      background: rgba(220, 38, 38, 0.28) !important;
+      border-color: #dc2626 !important;
+      color: #fecaca !important;
     }
 
     .stop-pts-pill {
-      font-size: 0.69rem;
-      font-weight: 700;
-      padding: 1px 6px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 3px 9px;
       border-radius: 999px;
       flex-shrink: 0;
     }
@@ -458,8 +531,9 @@ export function createStopConfig(playerCount = 4, roundDurationSec = DEFAULT_ROU
       roundDurationSec: cleanDuration,
       stoppedBy: null,
       stoppedByName: '',
+      reviewPlayerIndex: 0,
       submissions: {},
-      invalidations: {},
+      votes: {},
       scores: {}
     }
   };
@@ -503,43 +577,84 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
     };
   }
 
-  function isCellValid(curState, playerId, catKey) {
-    const raw = curState.submissions?.[playerId]?.[catKey] || '';
-    if (!startsWithRoundLetter(raw, curState.letter)) return false;
-    const invKey = `${playerId}:${catKey}`;
-    return !curState.invalidations?.[invKey];
+  function getCellVoteSummary(curState, targetPlayerId, catKey) {
+    const raw = (curState.submissions?.[targetPlayerId]?.[catKey] || '').trim();
+    if (!raw || !startsWithRoundLetter(raw, curState.letter)) {
+      return {
+        raw,
+        hasValidStart: false,
+        validVotes: 0,
+        invalidVotes: 0,
+        isApproved: false,
+        voteMap: {}
+      };
+    }
+
+    const cellKey = `${targetPlayerId}:${catKey}`;
+    const voteMap = curState.votes?.[cellKey] || {};
+    let validVotes = 0;
+    let invalidVotes = 0;
+
+    for (const [voterId, choice] of Object.entries(voteMap)) {
+      if (voterId === targetPlayerId) continue;
+      if (choice === true) validVotes++;
+      else if (choice === false) invalidVotes++;
+    }
+
+    const isApproved = invalidVotes <= validVotes;
+
+    return {
+      raw,
+      hasValidStart: true,
+      validVotes,
+      invalidVotes,
+      isApproved,
+      voteMap
+    };
   }
 
   function computeRoundBreakdown(curState, activePlayers) {
-    const cellPoints = {};
+    const cellInfo = {};
     const roundTotals = {};
     activePlayers.forEach(p => {
       roundTotals[p.id] = 0;
     });
 
     CATEGORIES.forEach(cat => {
-      const counts = new Map();
+      const normGroups = new Map();
+
       activePlayers.forEach(p => {
-        if (isCellValid(curState, p.id, cat.key)) {
-          const norm = normalizeText(curState.submissions?.[p.id]?.[cat.key]);
-          counts.set(norm, (counts.get(norm) || 0) + 1);
+        const info = getCellVoteSummary(curState, p.id, cat.key);
+        const key = `${p.id}:${cat.key}`;
+        cellInfo[key] = {
+          ...info,
+          duplicatesWith: [],
+          points: 0
+        };
+
+        if (info.isApproved) {
+          const norm = normalizeText(info.raw);
+          if (!normGroups.has(norm)) normGroups.set(norm, []);
+          normGroups.get(norm).push(p);
         }
       });
 
       activePlayers.forEach(p => {
         const key = `${p.id}:${cat.key}`;
-        if (!isCellValid(curState, p.id, cat.key)) {
-          cellPoints[key] = 0;
-        } else {
-          const norm = normalizeText(curState.submissions?.[p.id]?.[cat.key]);
-          const pts = (counts.get(norm) || 0) > 1 ? 50 : 100;
-          cellPoints[key] = pts;
-          roundTotals[p.id] = (roundTotals[p.id] || 0) + pts;
-        }
+        const entry = cellInfo[key];
+        if (!entry.isApproved) return;
+
+        const norm = normalizeText(entry.raw);
+        const group = normGroups.get(norm) || [];
+        const others = group.filter(other => other.id !== p.id).map(other => other.name);
+
+        entry.duplicatesWith = others;
+        entry.points = others.length > 0 ? 50 : 100;
+        roundTotals[p.id] = (roundTotals[p.id] || 0) + entry.points;
       });
     });
 
-    return { cellPoints, roundTotals };
+    return { cellInfo, roundTotals };
   }
 
   function transitionDrawingToWriting() {
@@ -583,11 +698,12 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
       phase: 'REVIEW',
       stoppedBy: net.userId,
       stoppedByName: reason === 'timeout' ? 'Tiempo agotado' : me.name,
+      reviewPlayerIndex: 0,
       submissions: {
         ...(latest.submissions || {}),
         [net.userId]: { ...localAnswers }
       },
-      invalidations: {}
+      votes: {}
     });
 
     if (reason === 'timeout') {
@@ -604,7 +720,7 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
 
     hasSubmittedRound = true;
     const me = getMyPlayer();
-    const delay = 70 + (me.index || 0) * 110;
+    const delay = 60 + (me.index || 0) * 100;
 
     setTimeout(() => {
       const latest = net.getState();
@@ -658,14 +774,14 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
       const val = localAnswers[cat.key] || '';
       const trimmed = val.trim();
       const card = boardEl.querySelector(`[data-stop-card="${cat.key}"]`);
-      const hint = boardEl.querySelector(`[data-stop-hint="${cat.key}"]`);
+      const errEl = boardEl.querySelector(`[data-stop-err="${cat.key}"]`);
 
       if (locked) {
         if (card) {
           card.classList.add('is-locked-card');
           card.classList.remove('is-valid', 'is-wrong-letter');
         }
-        if (hint) hint.textContent = 'Espera el inicio';
+        if (errEl) errEl.textContent = '';
         return;
       }
 
@@ -673,28 +789,28 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
 
       if (!trimmed) {
         if (card) card.classList.remove('is-valid', 'is-wrong-letter');
-        if (hint) hint.textContent = `Empieza con ${state.letter}`;
+        if (errEl) errEl.textContent = '';
       } else if (!startsWithRoundLetter(trimmed, state.letter)) {
         if (card) {
           card.classList.remove('is-valid');
           card.classList.add('is-wrong-letter');
         }
-        if (hint) hint.textContent = `Debe iniciar con ${state.letter}`;
+        if (errEl) errEl.textContent = `Letra ${state.letter}`;
       } else {
         validCount++;
         if (card) {
           card.classList.remove('is-wrong-letter');
           card.classList.add('is-valid');
         }
-        if (hint) hint.textContent = 'Listo';
+        if (errEl) errEl.textContent = '';
       }
     });
 
     const progEl = boardEl.querySelector('#stopProgressTxt');
     if (progEl) {
       progEl.textContent = locked
-        ? 'Los campos se habilitarán al terminar la cuenta regresiva.'
-        : `${validCount} de ${CATEGORIES.length} categorías listas`;
+        ? 'Espera a que termine la cuenta regresiva'
+        : `${validCount} de ${CATEGORIES.length} completadas`;
     }
 
     const stopBtn = boardEl.querySelector('#stopTriggerBtn');
@@ -734,7 +850,7 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
         tileEl.classList.remove('is-locked-in');
       }
       if (titleEl) titleEl.textContent = `Ronda ${state.round} de ${state.maxRounds} · Sorteando letra`;
-      if (subEl) subEl.textContent = 'Preparando la letra de esta ronda...';
+      if (subEl) subEl.textContent = 'Eligiendo letra al azar...';
       if (drawTextEl) {
         drawTextEl.innerHTML = `<span class="ms-icon">casino</span> Sorteando letra...`;
       }
@@ -767,7 +883,7 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
     lastCountdownSecShown = secsLeft;
 
     if (titleEl) titleEl.textContent = `Ronda ${state.round} de ${state.maxRounds} · Letra ${state.letter}`;
-    if (subEl) subEl.innerHTML = `La letra elegida es <strong>${escapeHtml(state.letter)}</strong>. Prepárate para escribir.`;
+    if (subEl) subEl.innerHTML = `Letra elegida: <strong>${escapeHtml(state.letter)}</strong>`;
     if (drawBannerEl) drawBannerEl.classList.remove('hidden');
     if (drawTextEl) {
       drawTextEl.innerHTML = `<span class="ms-icon">campaign</span> Letra elegida: <strong>${escapeHtml(state.letter)}</strong>`;
@@ -797,7 +913,7 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
             <div class="stop-round-meta">
               <div id="stopRoundTitle" class="stop-round-title">Ronda ${state.round} de ${state.maxRounds}</div>
               <div id="stopRoundSub" class="stop-round-sub">
-                ${isLocked ? 'Sorteando letra...' : `Completa todas las categorías con la letra <strong>${escapeHtml(state.letter)}</strong>`}
+                ${isLocked ? 'Sorteando letra...' : `Letra <strong>${escapeHtml(state.letter)}</strong>`}
               </div>
             </div>
           </div>
@@ -825,13 +941,12 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
             <div class="stop-field-card ${isLocked ? 'is-locked-card' : ''}" data-stop-card="${cat.key}">
               <div class="stop-field-head">
                 <span>${cat.label}</span>
-                <span class="stop-field-hint" data-stop-hint="${cat.key}">${isLocked ? 'Espera el inicio' : `Empieza con ${escapeHtml(state.letter)}`}</span>
+                <span class="stop-field-err" data-stop-err="${cat.key}"></span>
               </div>
               <input
                 type="text"
                 class="stop-field-input"
                 data-stop-input="${cat.key}"
-                placeholder="${cat.placeholder}"
                 maxlength="28"
                 autocomplete="off"
                 ${isLocked ? 'disabled' : ''}
@@ -842,7 +957,7 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
         </div>
 
         <div class="stop-action-footer">
-          <span id="stopProgressTxt" class="stop-progress-txt">0 de ${CATEGORIES.length} categorías listas</span>
+          <span id="stopProgressTxt" class="stop-progress-txt">0 de ${CATEGORIES.length} completadas</span>
           <button type="button" id="stopTriggerBtn" class="stop-big-btn" disabled>
             <span class="ms-icon">pan_tool</span> STOP
           </button>
@@ -890,10 +1005,17 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
   }
 
   function renderReviewView() {
+    if (!players.length) return;
     const admin = isAdmin();
-    const { cellPoints, roundTotals } = computeRoundBreakdown(state, players);
+    const safeIdx = Math.max(0, Math.min(state.reviewPlayerIndex || 0, players.length - 1));
+    const reviewedPlayer = players[safeIdx];
+    const isSelfReview = reviewedPlayer.id === net.userId;
+    const isLastPlayer = safeIdx >= players.length - 1;
+    const nextPlayer = !isLastPlayer ? players[safeIdx + 1] : null;
 
-    statusEl.textContent = `Revisión Ronda ${state.round}/${state.maxRounds} · Letra ${state.letter}`;
+    const { cellInfo, roundTotals } = computeRoundBreakdown(state, players);
+
+    statusEl.textContent = `Votación (${safeIdx + 1}/${players.length}) · ${reviewedPlayer.name}`;
     controlsEl.innerHTML = '';
 
     const stopOrigin = state.stoppedBy === 'timeout'
@@ -906,123 +1028,200 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
           <div class="stop-letter-box">
             <div class="stop-letter-tile">${escapeHtml(state.letter)}</div>
             <div class="stop-round-meta">
-              <div class="stop-round-title">Revisión · Ronda ${state.round} de ${state.maxRounds}</div>
-              <div class="stop-round-sub">${stopOrigin} · Valida o invalida las respuestas de los demás jugadores</div>
+              <div class="stop-round-title">Votación · Ronda ${state.round} de ${state.maxRounds}</div>
+              <div class="stop-round-sub">${stopOrigin} · Turno ${safeIdx + 1} de ${players.length}</div>
             </div>
+          </div>
+          <div class="stop-stepper-row">
+            ${players.map((p, idx) => `
+              <span class="stop-step-pill ${idx === safeIdx ? 'is-active' : idx < safeIdx ? 'is-done' : ''}">
+                ${idx < safeIdx ? '<span class="ms-icon" style="font-size:14px;">check_circle</span>' : ''}
+                ${escapeHtml(p.name)}
+              </span>
+            `).join('')}
           </div>
         </div>
 
-        <div class="stop-review-table-wrap">
-          <table class="stop-review-table">
-            <thead>
-              <tr>
-                <th>Categoría</th>
-                ${players.map(p => `
-                  <th>
-                    <div style="display:flex;align-items:center;gap:6px;color:#f8fafc;text-transform:none;font-size:0.8rem;">
-                      ${renderAvatarBadge(p.avatarId, 18)}
-                      <span>${escapeHtml(p.name)}${p.id === net.userId ? ' (Tú)' : ''}</span>
+        <div class="stop-review-player-card">
+          <div style="display:flex;align-items:center;gap:10px;">
+            ${renderAvatarBadge(reviewedPlayer.avatarId, 28)}
+            <div>
+              <div style="font-weight:800;font-size:0.96rem;color:#f8fafc;">
+                Respuestas de ${escapeHtml(reviewedPlayer.name)}${isSelfReview ? ' (Tú)' : ''}
+              </div>
+              <div style="font-size:0.76rem;color:#94a3b8;">
+                ${isSelfReview
+                  ? 'Los demás jugadores están votando tus palabras.'
+                  : 'Marca si cada palabra corresponde a la categoría.'}
+              </div>
+            </div>
+          </div>
+          <div style="font-weight:800;font-size:0.92rem;color:#86efac;">
+            Total ronda: +${roundTotals[reviewedPlayer.id] || 0} pts
+          </div>
+        </div>
+
+        <div class="stop-review-list">
+          ${CATEGORIES.map(cat => {
+            const cellKey = `${reviewedPlayer.id}:${cat.key}`;
+            const info = cellInfo[cellKey] || {
+              raw: '',
+              hasValidStart: false,
+              validVotes: 0,
+              invalidVotes: 0,
+              isApproved: false,
+              voteMap: {},
+              duplicatesWith: [],
+              points: 0
+            };
+
+            if (!info.raw) {
+              return `
+                <div class="stop-review-row">
+                  <div class="stop-review-word-col">
+                    <span class="stop-review-cat">${cat.label}</span>
+                    <span class="stop-review-answer-txt is-blank">Sin respuesta</span>
+                  </div>
+                  <span class="stop-pts-pill stop-pts-0">0 pts</span>
+                </div>
+              `;
+            }
+
+            if (!info.hasValidStart) {
+              return `
+                <div class="stop-review-row is-rejected">
+                  <div class="stop-review-word-col">
+                    <span class="stop-review-cat">${cat.label}</span>
+                    <div class="stop-review-answer-line">
+                      <span class="stop-review-answer-txt is-struck">${escapeHtml(info.raw)}</span>
+                      <span class="stop-dup-badge" style="background:rgba(220,38,38,0.18);border-color:rgba(220,38,38,0.45);color:#fca5a5;">
+                        No inicia con ${escapeHtml(state.letter)}
+                      </span>
                     </div>
-                  </th>
-                `).join('')}
-              </tr>
-            </thead>
-            <tbody>
-              ${CATEGORIES.map(cat => `
-                <tr>
-                  <td style="font-weight:600;color:#cbd5e1;white-space:nowrap;">${cat.label}</td>
-                  ${players.map(p => {
-                    const rawWord = (state.submissions?.[p.id]?.[cat.key] || '').trim();
-                    const cellKey = `${p.id}:${cat.key}`;
-                    const pts = cellPoints[cellKey] || 0;
-                    const wrongStart = rawWord && !startsWithRoundLetter(rawWord, state.letter);
-                    const manuallyInvalid = Boolean(state.invalidations?.[cellKey]);
-                    const isSelf = p.id === net.userId;
+                  </div>
+                  <span class="stop-pts-pill stop-pts-0">0 pts</span>
+                </div>
+              `;
+            }
 
-                    if (!rawWord) {
-                      return `<td><span class="stop-word-chip is-empty">—</span></td>`;
-                    }
+            const myVote = Object.prototype.hasOwnProperty.call(info.voteMap, net.userId)
+              ? info.voteMap[net.userId]
+              : null;
 
-                    const badgeClass = pts === 100
-                      ? 'stop-pts-100'
-                      : pts === 50
-                        ? 'stop-pts-50'
-                        : 'stop-pts-0';
+            const badgeClass = !info.isApproved
+              ? 'stop-pts-0'
+              : info.points === 50
+                ? 'stop-pts-50'
+                : 'stop-pts-100';
 
-                    const disabledAttr = wrongStart || isSelf ? 'disabled' : '';
-                    const titleText = wrongStart
-                      ? 'No empieza con la letra de la ronda'
-                      : isSelf
-                        ? 'Solo los demás jugadores pueden validar tus respuestas'
-                        : 'Clic para validar o invalidar';
+            const dupLabel = info.isApproved && info.duplicatesWith.length > 0
+              ? `<span class="stop-dup-badge"><span class="ms-icon" style="font-size:14px;">content_copy</span> Repetida con ${escapeHtml(info.duplicatesWith.join(', '))}</span>`
+              : '';
 
-                    return `
-                      <td>
-                        <button
-                          type="button"
-                          class="stop-word-chip ${wrongStart || manuallyInvalid ? 'is-invalid' : ''} ${isSelf ? 'is-self' : ''}"
-                          data-toggle-cell="${cellKey}"
-                          ${disabledAttr}
-                          title="${titleText}"
-                        >
-                          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(rawWord)}</span>
-                          <span class="stop-pts-pill ${badgeClass}">+${pts}</span>
-                        </button>
-                      </td>
-                    `;
-                  }).join('')}
-                </tr>
-              `).join('')}
-            </tbody>
-            <tfoot>
-              <tr>
-                <td style="font-weight:700;color:#f8fafc;">Puntos ronda</td>
-                ${players.map(p => `
-                  <td style="font-weight:800;color:#86efac;">+${roundTotals[p.id] || 0} pts</td>
-                `).join('')}
-              </tr>
-            </tfoot>
-          </table>
+            return `
+              <div class="stop-review-row ${!info.isApproved ? 'is-rejected' : ''}">
+                <div class="stop-review-word-col">
+                  <span class="stop-review-cat">${cat.label}</span>
+                  <div class="stop-review-answer-line">
+                    <span class="stop-review-answer-txt ${!info.isApproved ? 'is-struck' : ''}">${escapeHtml(info.raw)}</span>
+                    ${dupLabel}
+                  </div>
+                </div>
+
+                <div class="stop-review-controls-col">
+                  ${!isSelfReview ? `
+                    <button
+                      type="button"
+                      class="stop-vote-btn is-approve ${myVote === true ? 'is-chosen' : ''}"
+                      data-vote-cell="${cellKey}"
+                      data-vote-val="true"
+                    >
+                      <span class="ms-icon" style="font-size:15px;">check</span> Válida (${info.validVotes})
+                    </button>
+                    <button
+                      type="button"
+                      class="stop-vote-btn is-reject ${myVote === false ? 'is-chosen' : ''}"
+                      data-vote-cell="${cellKey}"
+                      data-vote-val="false"
+                    >
+                      <span class="ms-icon" style="font-size:15px;">close</span> Inválida (${info.invalidVotes})
+                    </button>
+                  ` : `
+                    <span style="font-size:0.75rem;color:#94a3b8;">
+                      Votos: ${info.validVotes} válidas · ${info.invalidVotes} inválidas
+                    </span>
+                  `}
+                  <span class="stop-pts-pill ${badgeClass}">+${info.points} pts</span>
+                </div>
+              </div>
+            `;
+          }).join('')}
         </div>
 
         <div class="stop-action-footer">
           <span class="stop-progress-txt">
-            ${admin ? 'Confirma los puntos para continuar.' : 'Esperando al administrador para continuar.'}
+            ${admin
+              ? (isLastPlayer ? 'Todos revisados. Avanza cuando estén listos.' : 'Pasa al siguiente jugador cuando termine la votación.')
+              : 'Esperando a que el administrador avance.'}
           </span>
           ${admin ? `
-            <button type="button" id="stopNextRoundBtn" class="emerald-btn">
-              <span class="ms-icon">${state.round >= state.maxRounds ? 'emoji_events' : 'arrow_forward'}</span>
-              ${state.round >= state.maxRounds ? 'Finalizar partida' : `Siguiente ronda (${state.round + 1}/${state.maxRounds})`}
+            <button type="button" id="stopAdvanceReviewBtn" class="emerald-btn">
+              <span class="ms-icon">${isLastPlayer ? (state.round >= state.maxRounds ? 'emoji_events' : 'arrow_forward') : 'person'}</span>
+              ${!isLastPlayer
+                ? `Siguiente: ${escapeHtml(nextPlayer.name)} (${safeIdx + 2}/${players.length})`
+                : state.round >= state.maxRounds
+                  ? 'Finalizar partida'
+                  : `Siguiente ronda (${state.round + 1}/${state.maxRounds})`}
             </button>
           ` : ''}
         </div>
       </div>
     `;
 
-    boardEl.querySelectorAll('[data-toggle-cell]').forEach(btn => {
+    boardEl.querySelectorAll('[data-vote-cell]').forEach(btn => {
       btn.onclick = () => {
-        const key = btn.dataset.toggleCell;
+        const key = btn.dataset.voteCell;
+        const val = btn.dataset.voteVal === 'true';
         if (!key || key.startsWith(`${net.userId}:`)) return;
+
         const latest = net.getState();
         if (!latest || latest.phase !== 'REVIEW') return;
+
         sfx.click();
-        const nextInv = { ...(latest.invalidations || {}) };
-        if (nextInv[key]) delete nextInv[key];
-        else nextInv[key] = true;
+        const prevCellVotes = { ...(latest.votes?.[key] || {}) };
+        if (prevCellVotes[net.userId] === val) {
+          delete prevCellVotes[net.userId];
+        } else {
+          prevCellVotes[net.userId] = val;
+        }
 
         net.setState({
           ...latest,
-          invalidations: nextInv
+          votes: {
+            ...(latest.votes || {}),
+            [key]: prevCellVotes
+          }
         });
       };
     });
 
-    const nextBtn = boardEl.querySelector('#stopNextRoundBtn');
-    if (nextBtn) {
-      nextBtn.onclick = () => {
+    const advanceBtn = boardEl.querySelector('#stopAdvanceReviewBtn');
+    if (advanceBtn) {
+      advanceBtn.onclick = () => {
         const latest = net.getState();
         if (!latest || latest.phase !== 'REVIEW') return;
         sfx.selectGame();
+
+        const currentIdx = Math.max(0, Math.min(latest.reviewPlayerIndex || 0, players.length - 1));
+        if (currentIdx < players.length - 1) {
+          const nextIdx = currentIdx + 1;
+          net.setState({
+            ...latest,
+            reviewPlayerIndex: nextIdx
+          });
+          net.pushSystemChat(`Revisando respuestas de ${players[nextIdx].name}.`);
+          return;
+        }
 
         const { roundTotals: committedTotals } = computeRoundBreakdown(latest, players);
         const updatedScores = { ...(latest.scores || {}) };
@@ -1052,8 +1251,9 @@ export function mountStop(boardEl, controlsEl, statusEl, net) {
             roundStartedAt: null,
             stoppedBy: null,
             stoppedByName: '',
+            reviewPlayerIndex: 0,
             submissions: {},
-            invalidations: {},
+            votes: {},
             scores: updatedScores
           });
           net.pushSystemChat(`Ronda ${nextRound}: sorteando letra...`);

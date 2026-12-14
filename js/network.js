@@ -144,7 +144,7 @@ export async function connectUnifiedRoom({
   onFull
 }) {
   const room = joinRoom(
-    { appId: APP_ID, identity: 'none', maxUsers: 4 },
+    { appId: APP_ID, identity: 'none', maxUsers: 6 },
     `sala-${roomCode}`
   );
 
@@ -185,8 +185,9 @@ export async function connectUnifiedRoom({
         roomName: initialRoomConfig.roomName || `Sala de ${playerName}`,
         adminId: myId,
         phase: 'LOBBY',
-        selectedGame: initialRoomConfig.selectedGame || 'uno',
+        selectedGame: initialRoomConfig.selectedGame || 'stop',
         playerCount: initialRoomConfig.playerCount || 4,
+        stopDurationSec: initialRoomConfig.stopDurationSec || 120,
         isPaused: false,
         activeVote: null,
         gameState: null,
@@ -255,7 +256,7 @@ export async function connectUnifiedRoom({
       joinedAt: data.joinedAt || Date.now()
     });
 
-    if (roomState && peersMeta.size > 4 && senderId === myId) {
+    if (roomState && peersMeta.size > 6 && senderId === myId) {
       try {
         room.leave();
       } catch {}

@@ -414,11 +414,7 @@
 
         <div id="lobbyPlayerCountWrap">
           <label style="margin-top: 0;">Jugadores</label>
-          <div class="segmented-control" id="lobbyCountControls">
-            <button type="button" class="seg-btn" data-count="2">2 Jugadores</button>
-            <button type="button" class="seg-btn" data-count="3">3 Jugadores</button>
-            <button type="button" class="seg-btn active" data-count="4">4 Jugadores</button>
-          </div>
+          <div class="segmented-control" id="lobbyCountControls"></div>
         </div>
 
         <div id="lobbyStopDurationWrap" class="hidden">
@@ -427,6 +423,7 @@
             <button type="button" class="seg-btn" data-duration="60">1 min</button>
             <button type="button" class="seg-btn active" data-duration="120">2 min</button>
             <button type="button" class="seg-btn" data-duration="180">3 min</button>
+            <button type="button" class="seg-btn" data-duration="240">4 min</button>
           </div>
         </div>
 
@@ -578,7 +575,8 @@
       stop: {
         id: 'stop',
         name: 'Stop',
-        playersText: '2 a 4 jugadores',
+        playersText: '2 a 6 jugadores',
+        maxPlayers: 6,
         pcOnly: false,
         configurablePlayers: true,
         getConfig: (count, rState) => createStopConfig(count, rState?.stopDurationSec || 120),
@@ -589,6 +587,7 @@
         id: 'uno',
         name: 'UNO',
         playersText: '2 a 4 jugadores',
+        maxPlayers: 4,
         pcOnly: true,
         configurablePlayers: true,
         getConfig: count => createUnoConfig(count),
@@ -599,6 +598,7 @@
         id: 'parchis',
         name: 'Parchís',
         playersText: '2 a 4 jugadores',
+        maxPlayers: 4,
         pcOnly: false,
         configurablePlayers: true,
         getConfig: count => createParchisConfig(count),
@@ -609,6 +609,7 @@
         id: 'connect4',
         name: 'Conecta 4',
         playersText: '2 jugadores',
+        maxPlayers: 2,
         pcOnly: false,
         configurablePlayers: false,
         getConfig: () => connect4Config,
@@ -619,6 +620,7 @@
         id: 'tictactoe',
         name: '3 en Raya',
         playersText: '2 jugadores',
+        maxPlayers: 2,
         pcOnly: false,
         configurablePlayers: false,
         getConfig: () => tictactoeConfig,
@@ -758,7 +760,8 @@
       listEl.innerHTML = rooms.map(r => {
         const gameObj = GAMES[r.gameId];
         const gameLabel = gameObj ? gameObj.name : 'En sala';
-        const isFull = r.playersCount >= r.maxPlayers;
+        const cap = r.maxPlayers || (gameObj ? gameObj.maxPlayers : 6);
+        const isFull = r.playersCount >= cap;
         const blockedMobile = r.gameId === 'uno' && isMobileDevice();
 
         return `
@@ -773,7 +776,7 @@
               </div>
             </div>
             <div class="pub-room-actions">
-              <span class="badge">${r.playersCount}/${r.maxPlayers}</span>
+              <span class="badge">${r.playersCount}/${cap}</span>
               <button type="button" class="pub-join-btn" data-join-pub="${r.code}" ${isFull || blockedMobile ? 'disabled' : ''}>
                 ${blockedMobile ? 'Solo PC' : isFull ? 'Llena' : 'Unirse'}
               </button>
@@ -910,7 +913,7 @@
           },
           onFull: () => {
             sfx.rivalLeave();
-            alert('Esta sala ya tiene el máximo de 4 jugadores.');
+            alert('Esta sala ya alcanzó su capacidad máxima de 6 jugadores.');
             window.location.href = window.location.pathname;
           }
         });
@@ -1057,6 +1060,7 @@
           badgeEl.className = `room-type-pill ${rState.roomType}`;
 
           if (isAdmin && rState.roomType === 'public' && publicDirClient) {
+            const roomCap = rState.selectedGame === 'stop' ? 6 : 4;
             publicDirClient.announceRoom({
               code,
               roomName: rState.roomName,
@@ -1065,7 +1069,7 @@
               gameId: rState.selectedGame,
               phase: rState.phase,
               playersCount: players.length,
-              maxPlayers: 4
+              maxPlayers: roomCap
             });
           }
 
@@ -1119,8 +1123,9 @@
 
             const selectedDef = GAMES[rState.selectedGame] || GAMES.stop;
             const hasMobilePlayer = players.some(p => p.isMobile);
+            const roomCap = selectedDef.id === 'stop' ? 6 : 4;
 
-            $('statusText').textContent = `En sala (${players.length}/4) · ${selectedDef.name}`;
+            $('statusText').textContent = `En sala (${players.length}/${roomCap}) · ${selectedDef.name}`;
             $('lobbyHeading').textContent = isAdmin
               ? 'Elige un juego'
               : `Juego: ${selectedDef.name}`;
@@ -1130,13 +1135,19 @@
 
             $('lobbyGamesGrid').innerHTML = Object.values(GAMES).map(g => {
               const blockedMobile = g.pcOnly && hasMobilePlayer;
+              const blockedExcess = players.length > g.maxPlayers;
               const isSel = g.id === selectedDef.id;
+              const subTxt = blockedMobile
+                ? 'Solo disponible en PC'
+                : blockedExcess
+                  ? `Máx. ${g.maxPlayers} jugadores`
+                  : g.playersText;
               return `
-                <div class="lobby-game-option ${isSel ? 'selected' : ''} ${!isAdmin || blockedMobile ? 'disabled-opt' : ''}" data-lobby-game="${g.id}">
+                <div class="lobby-game-option ${isSel ? 'selected' : ''} ${!isAdmin || blockedMobile || blockedExcess ? 'disabled-opt' : ''}" data-lobby-game="${g.id}">
                   <div class="lobby-game-thumb">${GAME_ART[g.id]}</div>
                   <div>
                     <div style="font-weight:700;font-size:0.95rem;">${g.name}</div>
-                    <div style="font-size:0.76rem;color:var(--muted);">${blockedMobile ? 'Solo disponible en PC' : g.playersText}</div>
+                    <div style="font-size:0.76rem;color:var(--muted);">${subTxt}</div>
                   </div>
                 </div>
               `;
@@ -1152,8 +1163,15 @@
                     alert('UNO no está disponible mientras haya un jugador en móvil.');
                     return;
                   }
+                  if (players.length > gObj.maxPlayers) {
+                    sfx.rivalLeave();
+                    alert(`${gObj.name} admite hasta ${gObj.maxPlayers} jugadores.`);
+                    return;
+                  }
                   sfx.selectGame();
-                  const nextCount = gObj.configurablePlayers ? Math.max(2, Math.min(4, players.length || 4)) : 2;
+                  const nextCount = gObj.configurablePlayers
+                    ? Math.max(2, Math.min(gObj.maxPlayers, players.length || 4))
+                    : 2;
                   net.setRoomState(prev => ({
                     ...prev,
                     selectedGame: gId,
@@ -1164,16 +1182,22 @@
             }
 
             $('lobbyPlayerCountWrap').classList.toggle('hidden', !selectedDef.configurablePlayers);
-            $('lobbyCountControls').querySelectorAll('.seg-btn').forEach(btn => {
-              const cnt = Number(btn.dataset.count);
-              btn.classList.toggle('active', cnt === rState.playerCount);
-              btn.disabled = !isAdmin;
-              btn.onclick = () => {
-                if (!isAdmin) return;
-                sfx.uiAlt();
-                net.setRoomState(prev => ({ ...prev, playerCount: cnt }));
-              };
-            });
+            if (selectedDef.configurablePlayers) {
+              const countOptions = selectedDef.maxPlayers === 6 ? [2, 3, 4, 5, 6] : [2, 3, 4];
+              const activeCount = countOptions.includes(rState.playerCount) ? rState.playerCount : countOptions[0];
+              const countControls = $('lobbyCountControls');
+              countControls.innerHTML = countOptions
+                .map(c => `<button type="button" class="seg-btn ${c === activeCount ? 'active' : ''}" data-count="${c}" ${!isAdmin ? 'disabled' : ''}>${c} Jug.</button>`)
+                .join('');
+
+              countControls.querySelectorAll('.seg-btn').forEach(btn => {
+                btn.onclick = () => {
+                  if (!isAdmin) return;
+                  sfx.uiAlt();
+                  net.setRoomState(prev => ({ ...prev, playerCount: Number(btn.dataset.count) }));
+                };
+              });
+            }
 
             const isStop = selectedDef.id === 'stop';
             const activeStopDur = Number(rState.stopDurationSec) || 120;
@@ -1192,8 +1216,12 @@
             $('lobbyAdminStartWrap').classList.toggle('hidden', !isAdmin);
             $('lobbyGuestWaitMsg').classList.toggle('hidden', isAdmin);
 
-            const needed = selectedDef.configurablePlayers ? rState.playerCount : 2;
-            const canStartNow = players.length >= needed && !(selectedDef.pcOnly && hasMobilePlayer);
+            const needed = selectedDef.configurablePlayers
+              ? Math.min(selectedDef.maxPlayers, rState.playerCount)
+              : 2;
+            const canStartNow = players.length >= needed
+              && players.length <= selectedDef.maxPlayers
+              && !(selectedDef.pcOnly && hasMobilePlayer);
             const startBtn = $('startMatchBtn');
             startBtn.disabled = !canStartNow;
             startBtn.innerHTML = canStartNow
@@ -1265,6 +1293,7 @@
         advertiseTimer = setInterval(() => {
           const rState = net.getRoomState();
           if (rState && rState.adminId === net.userId && rState.roomType === 'public' && publicDirClient) {
+            const roomCap = rState.selectedGame === 'stop' ? 6 : 4;
             publicDirClient.announceRoom({
               code,
               roomName: rState.roomName,
@@ -1273,7 +1302,7 @@
               gameId: rState.selectedGame,
               phase: rState.phase,
               playersCount: net.getPlayers().length,
-              maxPlayers: 4
+              maxPlayers: roomCap
             });
           }
         }, 3000);
