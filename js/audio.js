@@ -1,38 +1,39 @@
-let ctx = null;
 let muted = localStorage.getItem('sala_muted') === 'true';
 
-function getCtx() {
-  if (!ctx) {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (AudioCtx) ctx = new AudioCtx();
-  }
-  if (ctx && ctx.state === 'suspended') {
-    ctx.resume().catch(() => {});
-  }
-  return ctx;
+const SOUND_FILES = {
+  selectGame: 'SeleccionarJuego.mp3',
+  putCard: 'PonerCarta.mp3',
+  drawCard: 'SacarCarta.mp3',
+  extraCard: 'SonidoCartaExtra.mp3',
+  bonus: 'Bonus.mp3',
+  centerOrUno: 'FichaEntrandoAlCentroOAlTocarUNO.mp3',
+  dice: 'DadoGirando.mp3',
+  win: 'Ganar.mp3',
+  lose: 'Perder.mp3'
+};
+
+const audioPool = {};
+
+for (const [key, fileName] of Object.entries(SOUND_FILES)) {
+  const url = new URL(`../sounds/${fileName}`, import.meta.url).href;
+  const baseAudio = new Audio(url);
+  baseAudio.preload = 'auto';
+  audioPool[key] = baseAudio;
 }
 
-function tone(freq, duration, type = 'sine', delay = 0, gainVal = 0.14) {
+function playSound(key, { volume = 0.85, rate = 1.0 } = {}) {
   if (muted) return;
-  const audio = getCtx();
-  if (!audio) return;
+  const base = audioPool[key];
+  if (!base) return;
 
-  const now = audio.currentTime + delay;
-  const osc = audio.createOscillator();
-  const gain = audio.createGain();
-
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, now);
-
-  gain.gain.setValueAtTime(0.001, now);
-  gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.012);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-  osc.connect(gain);
-  gain.connect(audio.destination);
-
-  osc.start(now);
-  osc.stop(now + duration + 0.02);
+  try {
+    const instance = base.cloneNode();
+    instance.volume = Math.min(1, Math.max(0, volume));
+    instance.playbackRate = rate;
+    instance.play().catch(() => {});
+  } catch {
+    // Ignorar bloqueo de autoplay si aún no hubo interacción
+  }
 }
 
 export const sfx = {
@@ -40,77 +41,63 @@ export const sfx = {
   toggleMute() {
     muted = !muted;
     localStorage.setItem('sala_muted', String(muted));
-    if (!muted) tone(520, 0.09, 'triangle', 0, 0.12);
+    if (!muted) playSound('selectGame', { volume: 0.65, rate: 1.15 });
     return muted;
   },
+  selectGame() {
+    playSound('selectGame', { volume: 0.9, rate: 1.0 });
+  },
   click() {
-    tone(460, 0.055, 'triangle', 0, 0.1);
+    playSound('selectGame', { volume: 0.5, rate: 1.25 });
   },
   step(stepIndex = 0) {
-    const base = 340 + Math.min(stepIndex, 6) * 32;
-    tone(base, 0.065, 'triangle', 0, 0.14);
-    tone(base * 1.5, 0.04, 'sine', 0.015, 0.06);
+    const rate = Math.min(1.45, 1.15 + stepIndex * 0.04);
+    playSound('putCard', { volume: 0.45, rate });
   },
   placeMark(symbol) {
-    if (symbol === 'X') {
-      tone(320, 0.08, 'triangle', 0, 0.15);
-      tone(480, 0.09, 'sine', 0.03, 0.11);
-    } else {
-      tone(440, 0.08, 'sine', 0, 0.15);
-      tone(660, 0.1, 'triangle', 0.03, 0.11);
-    }
+    playSound('putCard', { volume: 0.8, rate: symbol === 'X' ? 0.96 : 1.08 });
   },
   dropDisc(row = 3) {
-    const fallTime = Math.min(0.16, 0.04 + row * 0.022);
-    tone(520, fallTime, 'sine', 0, 0.08);
-    tone(240, 0.07, 'triangle', fallTime, 0.16);
-    tone(360, 0.05, 'sine', fallTime + 0.045, 0.09);
+    const rate = Math.max(0.88, 1.06 - row * 0.025);
+    playSound('putCard', { volume: 0.85, rate });
   },
   cardPlay() {
-    tone(390, 0.055, 'triangle', 0, 0.15);
-    tone(620, 0.075, 'sine', 0.025, 0.12);
+    playSound('putCard', { volume: 0.9, rate: 1.0 });
   },
   cardDraw() {
-    tone(290, 0.05, 'sine', 0, 0.11);
-    tone(360, 0.06, 'triangle', 0.03, 0.1);
+    playSound('drawCard', { volume: 0.9, rate: 1.0 });
   },
   cardSpecial() {
-    tone(440, 0.09, 'sawtooth', 0, 0.11);
-    tone(587.33, 0.14, 'triangle', 0.06, 0.14);
+    playSound('extraCard', { volume: 0.95, rate: 1.0 });
   },
   wildColor() {
-    [440, 554.37, 659.25, 880].forEach((freq, i) => {
-      tone(freq, 0.12, 'sine', i * 0.04, 0.11);
-    });
+    playSound('bonus', { volume: 0.9, rate: 1.05 });
   },
   unoShout() {
-    tone(659.25, 0.11, 'triangle', 0, 0.17);
-    tone(880, 0.22, 'triangle', 0.09, 0.18);
+    playSound('centerOrUno', { volume: 1.0, rate: 1.0 });
+  },
+  goalEntry() {
+    playSound('centerOrUno', { volume: 0.95, rate: 1.0 });
   },
   dice() {
-    [0, 0.055, 0.11, 0.165, 0.22].forEach((d, i) => {
-      tone(210 + i * 50, 0.045, 'square', d, 0.07);
-    });
+    playSound('dice', { volume: 0.95, rate: 1.0 });
   },
   safe() {
-    tone(523.25, 0.11, 'triangle', 0, 0.14);
-    tone(659.25, 0.16, 'triangle', 0.08, 0.14);
+    playSound('bonus', { volume: 0.85, rate: 1.0 });
   },
   capture() {
-    tone(310, 0.1, 'sawtooth', 0, 0.14);
-    tone(175, 0.22, 'sawtooth', 0.08, 0.16);
+    playSound('lose', { volume: 0.75, rate: 1.15 });
   },
   turn() {
-    tone(587.33, 0.08, 'sine', 0, 0.08);
-    tone(880, 0.11, 'sine', 0.08, 0.08);
+    playSound('bonus', { volume: 0.4, rate: 1.2 });
   },
   win() {
-    [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => {
-      tone(n, 0.22, 'triangle', i * 0.1, 0.16);
-    });
+    playSound('win', { volume: 0.95, rate: 1.0 });
+  },
+  lose() {
+    playSound('lose', { volume: 0.9, rate: 1.0 });
   },
   draw() {
-    tone(330, 0.15, 'triangle', 0, 0.12);
-    tone(277.18, 0.24, 'triangle', 0.13, 0.12);
+    playSound('lose', { volume: 0.65, rate: 0.92 });
   }
 };

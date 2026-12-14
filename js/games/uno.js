@@ -208,7 +208,7 @@ export function mountUno(boardContainer, controlsEl, statusEl, net, rawCount = 4
         pendingWild: { type: card.value, bySeat: mySeat },
         hasDrawn: false,
         unoCalled: nextUno,
-        lastEvent: 'PLAY',
+        lastEvent: 'SPECIAL',
         lastMsg: `${seatName(mySeat)} lanzó ${card.value === 'wild4' ? '+4' : 'Comodín'} y elige color...`,
         moveCount: (state.moveCount || 0) + 1
       });
@@ -399,7 +399,7 @@ export function mountUno(boardContainer, controlsEl, statusEl, net, rawCount = 4
       discard: res.discard,
       hands: nextHands,
       unoCalled: nextUno,
-      lastEvent: 'UNO',
+      lastEvent: 'SPECIAL',
       lastMsg: `🚨 ¡${seatName(mySeat)} pilló a ${seatName(targetSeat)} sin decir UNO! (+2 cartas)`,
       moveCount: (state.moveCount || 0) + 1
     });
@@ -606,15 +606,23 @@ export function mountUno(boardContainer, controlsEl, statusEl, net, rawCount = 4
 
       if (isNewMove) {
         const mySeat = getMySeat();
-        if (next.lastEvent === 'WIN') sfx.win();
-        else if (next.lastEvent === 'UNO') sfx.unoShout();
-        else if (next.lastEvent === 'WILD') sfx.wildColor();
-        else if (next.lastEvent === 'SPECIAL') sfx.cardSpecial();
-        else if (next.lastEvent === 'DRAW') sfx.cardDraw();
-        else sfx.cardPlay();
+        if (next.lastEvent === 'WIN') {
+          if (next.winner === mySeat) sfx.win();
+          else sfx.lose();
+        } else if (next.lastEvent === 'UNO') {
+          sfx.unoShout();
+        } else if (next.lastEvent === 'WILD') {
+          sfx.wildColor();
+        } else if (next.lastEvent === 'SPECIAL') {
+          sfx.cardSpecial();
+        } else if (next.lastEvent === 'DRAW') {
+          sfx.cardDraw();
+        } else {
+          sfx.cardPlay();
+        }
 
         if (next.winner === null && prevTurn !== next.turn && next.turn === mySeat) {
-          setTimeout(() => sfx.turn(), 180);
+          setTimeout(() => sfx.turn(), 220);
         }
       }
       render();

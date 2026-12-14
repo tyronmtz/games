@@ -227,7 +227,10 @@ export function mountConnect4(boardContainer, controlsEl, statusEl, net) {
         if (next.winner === 'EMPATE') {
           setTimeout(() => sfx.draw(), 220);
         } else if (next.winner) {
-          setTimeout(() => sfx.win(), 220);
+          setTimeout(() => {
+            if (next.winner === myNum) sfx.win();
+            else sfx.lose();
+          }, 220);
         } else if (prevTurn !== next.turn && next.turn === myNum) {
           setTimeout(() => sfx.turn(), 240);
         }
