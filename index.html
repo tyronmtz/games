@@ -359,6 +359,7 @@
     let preferredGameId = isMobileDevice() ? 'parchis' : 'uno';
     let publicDirClient = null;
     let publicRoomsCache = [];
+    let isEnteringRoom = false;
 
     function syncMuteButtons() {
       const icon = sfx.isMuted() ? '🔇' : '🔊';
@@ -523,10 +524,12 @@
     const generateCode = () => Math.random().toString(36).substring(2, 7).toUpperCase();
 
     async function enterUnifiedRoom({ roomCode, playerName, isCreator, roomType = 'private', roomName = '' }) {
+      if (isEnteringRoom) return;
       const code = roomCode.trim().toUpperCase();
       const name = playerName.trim() || 'Invitado';
       if (!code) return alert('Ingresa un código de sala válido.');
 
+      isEnteringRoom = true;
       savePrefs(name);
       sfx.selectGame();
 
@@ -535,6 +538,7 @@
       $('roomCodeLabel').textContent = code;
       $('roomTitleLabel').textContent = roomName.trim() || `Sala ${code}`;
 
+      let net = null;
       let activeGameInstance = null;
       let mountedSignature = '';
       let knownPeerIds = null;
@@ -543,8 +547,31 @@
       let advertiseTimer = null;
       let voteCheckTimer = null;
 
+      function renderPlayersBar(list, myId) {
+        const rState = net ? net.getRoomState() : null;
+        const seatTags = activeGameInstance ? activeGameInstance.getSeatTags() : [];
+
+        $('playersList').innerHTML = list.map(p => {
+          const seatTag = rState && rState.phase === 'PLAYING' && seatTags[p.index]
+            ? `<span class="badge" style="padding:1px 5px;font-size:0.64rem;">${seatTags[p.index]}</span>`
+            : '';
+          return `
+            <div class="player-row">
+              <div class="player-row-left">
+                ${renderAvatarBadge(p.avatarId, 22)}
+                <span class="player-name-txt">${escapeHtml(p.name)} ${p.id === myId ? '(Tú)' : ''}</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:4px;">
+                ${seatTag}
+                ${p.isAdmin ? '<span class="admin-tag">ADMIN</span>' : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
       try {
-        const net = await connectUnifiedRoom({
+        net = await connectUnifiedRoom({
           roomCode: code,
           playerName: name,
           avatarId: selectedAvatarId,
@@ -572,34 +599,17 @@
             }
             knownPeerIds = currentIds;
 
-            const rState = net.getRoomState();
-            const seatTags = activeGameInstance ? activeGameInstance.getSeatTags() : [];
-
-            $('playersList').innerHTML = list.map(p => {
-              const seatTag = rState && rState.phase === 'PLAYING' && seatTags[p.index]
-                ? `<span class="badge" style="padding:1px 5px;font-size:0.64rem;">${seatTags[p.index]}</span>`
-                : '';
-              return `
-                <div class="player-row">
-                  <div class="player-row-left">
-                    ${renderAvatarBadge(p.avatarId, 22)}
-                    <span class="player-name-txt">${escapeHtml(p.name)} ${p.id === myId ? '(Tú)' : ''}</span>
-                  </div>
-                  <div style="display:flex;align-items:center;gap:4px;">
-                    ${seatTag}
-                    ${p.isAdmin ? '<span class="admin-tag">ADMIN</span>' : ''}
-                  </div>
-                </div>
-              `;
-            }).join('');
+            renderPlayersBar(list, myId);
 
             if (activeGameInstance) {
               activeGameInstance.updatePlayers(list);
             }
-            renderRoomUI(net.getRoomState());
+            if (net) {
+              renderRoomUI(net.getRoomState());
+            }
           },
           onRoomState: rState => {
-            renderRoomUI(rState);
+            if (net) renderRoomUI(rState);
           },
           onChat: (history, latestMsg) => {
             const chatEl = $('chatMessages');
@@ -618,7 +628,7 @@
 
             if (history.length > lastChatCount) {
               lastChatCount = history.length;
-              if (latestMsg && !latestMsg.system && latestMsg.senderId !== net.userId) {
+              if (net && latestMsg && !latestMsg.system && latestMsg.senderId !== net.userId) {
                 sfx.chatMsg();
               }
             }
@@ -760,9 +770,11 @@
         }
 
         function renderRoomUI(rState) {
-          if (!rState) return;
+          if (!rState || !net) return;
           const players = net.getPlayers();
           const isAdmin = rState.adminId === net.userId;
+
+          renderPlayersBar(players, net.userId);
 
           $('roomTitleLabel').textContent = rState.roomName || `Sala ${code}`;
           const badgeEl = $('roomTypeBadge');
@@ -956,6 +968,10 @@
           }
         }
 
+        // Renderizado inicial una vez que net ya está inicializado
+        renderPlayersBar(net.getPlayers(), net.userId);
+        renderRoomUI(net.getRoomState());
+
         advertiseTimer = setInterval(() => {
           const rState = net.getRoomState();
           if (rState && rState.adminId === net.userId && rState.roomType === 'public' && publicDirClient) {
@@ -1004,13 +1020,15 @@
             publicDirClient.closeRoom(code);
           }
           net.leave();
+          isEnteringRoom = false;
           setTimeout(() => {
             window.location.href = window.location.pathname;
           }, 180);
         };
       } catch (err) {
+        isEnteringRoom = false;
         console.error('Error entrando a la sala:', err);
-        alert('No se pudo inicializar la sala. Verifica tu conexión a internet y recarga la página.');
+        alert(`Error al abrir la sala: ${err?.message || err}`);
         showView('view-home');
       }
     }
