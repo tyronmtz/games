@@ -161,7 +161,7 @@ export function mountUno(boardContainer, controlsEl, statusEl, net, rawCount = 4
   function playCard(cardId) {
     const mySeat = getMySeat();
     if (
-      players.length !== playerCount ||
+      players.length < playerCount ||
       state.winner !== null ||
       state.pendingWild !== null ||
       state.turn !== mySeat
@@ -309,7 +309,7 @@ export function mountUno(boardContainer, controlsEl, statusEl, net, rawCount = 4
   function handleDrawDeck() {
     const mySeat = getMySeat();
     if (
-      players.length !== playerCount ||
+      players.length < playerCount ||
       state.winner !== null ||
       state.pendingWild !== null ||
       state.turn !== mySeat ||
@@ -343,7 +343,7 @@ export function mountUno(boardContainer, controlsEl, statusEl, net, rawCount = 4
   function handlePassTurn() {
     const mySeat = getMySeat();
     if (
-      players.length !== playerCount ||
+      players.length < playerCount ||
       state.winner !== null ||
       state.pendingWild !== null ||
       state.turn !== mySeat ||
@@ -424,9 +424,10 @@ export function mountUno(boardContainer, controlsEl, statusEl, net, rawCount = 4
   }
 
   function render() {
+    if (!state) return;
     const mySeat = getMySeat();
     const activeSeat = mySeat >= 0 ? mySeat : 0;
-    const isMyTurn = players.length === playerCount && state.winner === null && state.turn === mySeat;
+    const isMyTurn = players.length >= playerCount && state.winner === null && state.turn === mySeat;
     const isPickingColor = state.pendingWild && state.pendingWild.bySeat === mySeat;
     const topCard = state.discard[state.discard.length - 1];
     const activeColorObj = COLOR_META[state.activeColor] || COLOR_META.red;
@@ -442,8 +443,8 @@ export function mountUno(boardContainer, controlsEl, statusEl, net, rawCount = 4
           <strong>${state.direction === 1 ? '↻ Horario' : '↺ Inverso'}</strong>
         </div>
         <div class="uno-meta-row">
-          <span>Cartas en mazo</span>
-          <strong>${state.deck.length}</strong>
+          <span>Mazo</span>
+          <strong>${state.deck.length} cartas</strong>
         </div>
         <div class="uno-last-log">${state.lastMsg || 'Listo para jugar'}</div>
       </div>
@@ -533,7 +534,7 @@ export function mountUno(boardContainer, controlsEl, statusEl, net, rawCount = 4
         <div class="uno-player-dock ${isMyTurn ? 'my-turn' : ''}">
           <div class="uno-dock-bar">
             <div class="uno-dock-identity">
-              <strong>${seatName(activeSeat)} (Tú)</strong>
+              <strong>${seatName(activeSeat)} ${mySeat >= 0 ? '(Tú)' : '(Espectador)'}</strong>
               <span class="uno-hand-count">${myHand.length} cartas</span>
               ${state.unoCalled[activeSeat] ? `<span class="uno-badge-called">¡UNO CANTADO!</span>` : ''}
             </div>
@@ -575,7 +576,7 @@ export function mountUno(boardContainer, controlsEl, statusEl, net, rawCount = 4
     });
 
     if (players.length < playerCount) {
-      statusEl.textContent = `Esperando jugadores (${players.length}/${playerCount})...`;
+      statusEl.textContent = `Faltan jugadores (${players.length}/${playerCount})...`;
     } else if (state.winner !== null) {
       statusEl.textContent = `🏆 ¡Ganó ${seatName(state.winner)}!`;
     } else if (state.pendingWild) {
@@ -599,6 +600,7 @@ export function mountUno(boardContainer, controlsEl, statusEl, net, rawCount = 4
       render();
     },
     updateState(next) {
+      if (!next) return;
       const prevTurn = state.turn;
       const isNewMove = (next.moveCount || 0) > lastMoveCount;
       lastMoveCount = next.moveCount || 0;
@@ -630,9 +632,9 @@ export function mountUno(boardContainer, controlsEl, statusEl, net, rawCount = 4
       render();
     },
     reset() {
-      sfx.click();
       lastMoveCount = 0;
       net.setState(createUnoConfig(playerCount).initialState);
-    }
+    },
+    destroy() {}
   };
 }

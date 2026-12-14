@@ -124,7 +124,7 @@ export function mountParchis(boardContainer, controlsEl, statusEl, net, rawCount
   function handleRollDice() {
     const mySeat = getMySeat();
     if (
-      players.length !== playerCount ||
+      players.length < playerCount ||
       state.winnerSeat !== null ||
       state.turnSeat !== mySeat ||
       state.phase !== 'ROLL'
@@ -165,7 +165,7 @@ export function mountParchis(boardContainer, controlsEl, statusEl, net, rawCount
   function handleMoveToken(tokenIdx) {
     const mySeat = getMySeat();
     if (
-      players.length !== playerCount ||
+      players.length < playerCount ||
       state.winnerSeat !== null ||
       state.turnSeat !== mySeat ||
       state.phase !== 'MOVE' ||
@@ -329,16 +329,17 @@ export function mountParchis(boardContainer, controlsEl, statusEl, net, rawCount
   }
 
   function render() {
+    if (!state) return;
     const mySeat = getMySeat();
     const myMeta = mySeat >= 0 ? seatColorMeta(mySeat) : null;
     const turnMeta = seatColorMeta(state.turnSeat);
     const canRoll =
-      players.length === playerCount &&
+      players.length >= playerCount &&
       state.winnerSeat === null &&
       state.turnSeat === mySeat &&
       state.phase === 'ROLL';
     const canPickToken =
-      players.length === playerCount &&
+      players.length >= playerCount &&
       state.winnerSeat === null &&
       state.turnSeat === mySeat &&
       state.phase === 'MOVE';
@@ -354,7 +355,7 @@ export function mountParchis(boardContainer, controlsEl, statusEl, net, rawCount
         <div>
           <div class="turn-indicator" style="margin-bottom:4px;">
             <span class="color-dot" style="background:${myMeta ? myMeta.hex : '#64748b'}"></span>
-            <span>Tú: <strong>${myMeta ? myMeta.name : '-'}</strong></span>
+            <span>Tú: <strong>${myMeta ? myMeta.name : 'Espectador'}</strong></span>
           </div>
           <div class="turn-indicator">
             <span class="color-dot" style="background:${turnMeta.hex}"></span>
@@ -436,7 +437,7 @@ export function mountParchis(boardContainer, controlsEl, statusEl, net, rawCount
     boardContainer.appendChild(boardEl);
 
     if (players.length < playerCount) {
-      statusEl.textContent = `Esperando jugadores (${players.length}/${playerCount})...`;
+      statusEl.textContent = `Faltan jugadores (${players.length}/${playerCount})...`;
     } else if (state.winnerSeat !== null) {
       statusEl.textContent = `🏆 ¡Ganó ${seatName(state.winnerSeat)}!`;
     } else {
@@ -452,6 +453,7 @@ export function mountParchis(boardContainer, controlsEl, statusEl, net, rawCount
       render();
     },
     updateState(next) {
+      if (!next) return;
       const prevTurn = state.turnSeat;
       const isNewMove = (next.moveCount || 0) > lastMoveCount;
       lastMoveCount = next.moveCount || 0;
@@ -486,11 +488,14 @@ export function mountParchis(boardContainer, controlsEl, statusEl, net, rawCount
       }
     },
     reset() {
-      sfx.click();
       lastMoveCount = 0;
       if (animTimer) clearInterval(animTimer);
       animState = null;
       net.setState(createParchisConfig(playerCount).initialState);
+    },
+    destroy() {
+      if (animTimer) clearInterval(animTimer);
+      animTimer = null;
     }
   };
 }

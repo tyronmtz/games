@@ -80,7 +80,7 @@ export function mountConnect4(boardContainer, controlsEl, statusEl, net) {
     const me = players.find(p => p.id === net.userId);
     const myNum = me ? me.index + 1 : 0;
 
-    if (players.length !== 2 || state.winner !== null || state.turn !== myNum) return;
+    if (players.length < 2 || state.winner !== null || state.turn !== myNum) return;
 
     const targetRow = getDropRow(state.board, col);
     if (targetRow === -1) return;
@@ -103,17 +103,18 @@ export function mountConnect4(boardContainer, controlsEl, statusEl, net) {
   }
 
   function render() {
+    if (!state) return;
     const me = players.find(p => p.id === net.userId);
-    const myNum = me ? me.index + 1 : 0;
+    const myNum = me && me.index < 2 ? me.index + 1 : 0;
     const myMeta = myNum ? PLAYERS_META[myNum - 1] : null;
     const turnMeta = PLAYERS_META[state.turn - 1];
-    const canPlay = players.length === 2 && state.winner === null && state.turn === myNum;
+    const canPlay = players.length >= 2 && state.winner === null && state.turn === myNum;
 
     controlsEl.innerHTML = `
       <div class="parchis-hud">
         <div class="turn-indicator">
           <span class="color-dot" style="background:${myMeta ? myMeta.hex : '#64748b'}"></span>
-          <span>Tú: <strong>${myMeta ? myMeta.name : '-'}</strong></span>
+          <span>Tú: <strong>${myMeta ? myMeta.name : 'Espectador'}</strong></span>
         </div>
         <div class="turn-indicator">
           <span class="color-dot" style="background:${turnMeta.hex}"></span>
@@ -189,7 +190,7 @@ export function mountConnect4(boardContainer, controlsEl, statusEl, net) {
 
     boardContainer.appendChild(boardEl);
 
-    if (players.length !== 2) {
+    if (players.length < 2) {
       statusEl.textContent = `Esperando rival (${players.length}/2)...`;
     } else if (state.winner === 'EMPATE') {
       statusEl.textContent = '¡Tablero lleno! Empate';
@@ -212,6 +213,7 @@ export function mountConnect4(boardContainer, controlsEl, statusEl, net) {
       render();
     },
     updateState(next) {
+      if (!next) return;
       const prevTurn = state.turn;
       const isNewMove = (next.moveCount || 0) > lastMoveCount;
       lastMoveCount = next.moveCount || 0;
@@ -238,10 +240,10 @@ export function mountConnect4(boardContainer, controlsEl, statusEl, net) {
       render();
     },
     reset() {
-      sfx.click();
       lastMoveCount = 0;
       animateIdx = null;
       net.setState(structuredClone(connect4Config.initialState));
-    }
+    },
+    destroy() {}
   };
 }

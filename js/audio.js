@@ -67,11 +67,17 @@ export const sfx = {
   uiNotify() {
     playSound('ui1', { volume: 0.8, rate: 1.05 });
   },
+  chatMsg() {
+    playSound('ui1', { volume: 0.45, rate: 1.18 });
+  },
+  votePrompt() {
+    playSound('bonus', { volume: 0.8, rate: 1.08 });
+  },
   hoverCard() {
     const now = Date.now();
     if (now - lastHoverTime < 110) return;
     lastHoverTime = now;
-    playSound('ui2', { volume: 0.28, rate: 1.15 });
+    playSound('ui2', { volume: 0.26, rate: 1.15 });
   },
   rivalJoin() {
     playSound('rivalJoin', { volume: 0.9, rate: 1.0 });
