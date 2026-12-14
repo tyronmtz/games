@@ -354,7 +354,7 @@ export async function connectUnifiedRoom({
       appendChat({
         id: `welcome-${Date.now()}`,
         system: true,
-        text: `🎄 Sala ${roomState.roomType === 'public' ? 'pública' : 'privada'} creada. Elige un juego para comenzar.`,
+        text: `Sala ${roomState.roomType === 'public' ? 'pública' : 'privada'} creada. Elige un juego para comenzar.`,
         ts: Date.now()
       });
     }

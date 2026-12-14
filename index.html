@@ -3,70 +3,288 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sala de Mesa — Edición Navideña</title>
+  <title>Sala de Mesa</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,500,0,0" />
   <link rel="stylesheet" href="css/styles.css" />
+  <style>
+    .pine-bg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background: #172e49;
+    }
+
+    .pine-bg-layer svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .snow-overlay,
+    .garland-bar {
+      display: none !important;
+    }
+
+    body {
+      background: #172e49 !important;
+    }
+
+    .panel {
+      position: relative;
+      z-index: 1;
+      background: rgba(13, 23, 36, 0.9) !important;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.11) !important;
+      box-shadow: 0 20px 50px rgba(5, 11, 20, 0.55) !important;
+    }
+
+    .home-card,
+    .room-sidebar,
+    .room-lobby-view,
+    .invite-box,
+    .modal-card {
+      background: rgba(18, 31, 48, 0.88) !important;
+      border-color: rgba(255, 255, 255, 0.09) !important;
+    }
+
+    .ms-icon {
+      font-family: 'Material Symbols Outlined';
+      font-weight: normal;
+      font-style: normal;
+      font-size: 18px;
+      line-height: 1;
+      letter-spacing: normal;
+      text-transform: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      vertical-align: middle;
+      white-space: nowrap;
+      word-wrap: normal;
+      direction: ltr;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .chat-header,
+    .pc-warning-banner {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #createUnifiedRoomBtn,
+    .emerald-btn {
+      background: #4e9650 !important;
+      border-color: #4e9650 !important;
+      color: #ffffff !important;
+    }
+
+    #createUnifiedRoomBtn:hover:not(:disabled),
+    .emerald-btn:hover:not(:disabled) {
+      background: #428344 !important;
+    }
+  </style>
 </head>
 <body>
-  <div class="snow-overlay"></div>
+  <!-- FONDO VECTORIAL DE BOSQUE DE PINOS -->
+  <div class="pine-bg-layer" aria-hidden="true">
+    <svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMax slice">
+      <defs>
+        <linearGradient id="nightSkyGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#13263e" />
+          <stop offset="65%" stop-color="#1b3554" />
+          <stop offset="100%" stop-color="#224166" />
+        </linearGradient>
+
+        <linearGradient id="snowBackGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#dce6f0" />
+          <stop offset="100%" stop-color="#c8d6e5" />
+        </linearGradient>
+
+        <linearGradient id="snowFrontGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ffffff" />
+          <stop offset="100%" stop-color="#e8eff7" />
+        </linearGradient>
+
+        <!-- Pino plano trasero -->
+        <g id="pineTreeBack">
+          <rect x="-12" y="250" width="24" height="55" fill="#4f6b56" />
+          <polygon points="0,125 -125,265 125,265" fill="#77a37c" />
+          <polygon points="0,125 -125,265 125,265" fill="#67936c" opacity="0.28" />
+          <polygon points="0,80 -105,205 105,205" fill="#7ea982" />
+          <polygon points="0,40 -82,145 82,145" fill="#84af88" />
+          <polygon points="0,0 -56,88 56,88" fill="#8bb68f" />
+        </g>
+
+        <!-- Pino plano principal -->
+        <g id="pineTreeFront">
+          <rect x="-15" y="295" width="30" height="70" fill="#4d392b" />
+          <!-- Nivel 4 (base) -->
+          <polygon points="0,150 -150,315 150,315" fill="#599e57" />
+          <!-- Sombra nivel 3 -->
+          <polygon points="0,104 -126,252 126,252" fill="#488647" />
+          <!-- Nivel 3 -->
+          <polygon points="0,96 -125,242 125,242" fill="#60a75e" />
+          <!-- Sombra nivel 2 -->
+          <polygon points="0,54 -98,182 98,182" fill="#488647" />
+          <!-- Nivel 2 -->
+          <polygon points="0,46 -97,172 97,172" fill="#65ad63" />
+          <!-- Sombra nivel 1 -->
+          <polygon points="0,8 -68,112 68,112" fill="#488647" />
+          <!-- Nivel 1 (cima) -->
+          <polygon points="0,0 -66,102 66,102" fill="#6cb46a" />
+        </g>
+      </defs>
+
+      <!-- Cielo nocturno -->
+      <rect width="1920" height="1080" fill="url(#nightSkyGrad)" />
+
+      <!-- Nieve en el cielo -->
+      <g fill="#e6effa">
+        <circle cx="95" cy="84" r="2.2" opacity="0.8" />
+        <circle cx="210" cy="150" r="1.6" opacity="0.55" />
+        <circle cx="320" cy="68" r="2.5" opacity="0.85" />
+        <circle cx="445" cy="195" r="1.8" opacity="0.6" />
+        <circle cx="530" cy="110" r="2.3" opacity="0.75" />
+        <circle cx="640" cy="52" r="1.7" opacity="0.5" />
+        <circle cx="760" cy="165" r="2.4" opacity="0.8" />
+        <circle cx="885" cy="92" r="1.5" opacity="0.6" />
+        <circle cx="990" cy="210" r="2.1" opacity="0.7" />
+        <circle cx="1120" cy="74" r="2.6" opacity="0.85" />
+        <circle cx="1245" cy="148" r="1.7" opacity="0.55" />
+        <circle cx="1370" cy="60" r="2.2" opacity="0.75" />
+        <circle cx="1490" cy="185" r="1.9" opacity="0.65" />
+        <circle cx="1615" cy="105" r="2.4" opacity="0.8" />
+        <circle cx="1740" cy="70" r="1.6" opacity="0.5" />
+        <circle cx="1845" cy="160" r="2.3" opacity="0.85" />
+        <circle cx="150" cy="290" r="1.9" opacity="0.6" />
+        <circle cx="285" cy="340" r="2.2" opacity="0.7" />
+        <circle cx="410" cy="275" r="1.5" opacity="0.5" />
+        <circle cx="595" cy="310" r="2.4" opacity="0.75" />
+        <circle cx="715" cy="250" r="1.8" opacity="0.6" />
+        <circle cx="845" cy="335" r="2.1" opacity="0.7" />
+        <circle cx="1055" cy="285" r="1.6" opacity="0.55" />
+        <circle cx="1185" cy="350" r="2.3" opacity="0.8" />
+        <circle cx="1310" cy="260" r="1.8" opacity="0.6" />
+        <circle cx="1440" cy="325" r="2.2" opacity="0.75" />
+        <circle cx="1565" cy="245" r="1.5" opacity="0.5" />
+        <circle cx="1690" cy="315" r="2.4" opacity="0.8" />
+        <circle cx="1810" cy="270" r="1.7" opacity="0.6" />
+        <circle cx="120" cy="445" r="2.0" opacity="0.65" />
+        <circle cx="365" cy="420" r="1.6" opacity="0.5" />
+        <circle cx="660" cy="435" r="2.1" opacity="0.65" />
+        <circle cx="940" cy="410" r="1.8" opacity="0.55" />
+        <circle cx="1275" cy="440" r="2.2" opacity="0.7" />
+        <circle cx="1530" cy="415" r="1.7" opacity="0.55" />
+        <circle cx="1785" cy="450" r="2.0" opacity="0.65" />
+      </g>
+
+      <!-- Fila trasera de pinos -->
+      <use href="#pineTreeBack" transform="translate(65, 575) scale(1.05)" />
+      <use href="#pineTreeBack" transform="translate(260, 540) scale(1.18)" />
+      <use href="#pineTreeBack" transform="translate(465, 595) scale(0.95)" />
+      <use href="#pineTreeBack" transform="translate(655, 535) scale(1.2)" />
+      <use href="#pineTreeBack" transform="translate(860, 580) scale(1.02)" />
+      <use href="#pineTreeBack" transform="translate(1060, 545) scale(1.15)" />
+      <use href="#pineTreeBack" transform="translate(1255, 590) scale(0.98)" />
+      <use href="#pineTreeBack" transform="translate(1450, 530) scale(1.22)" />
+      <use href="#pineTreeBack" transform="translate(1660, 575) scale(1.05)" />
+      <use href="#pineTreeBack" transform="translate(1855, 550) scale(1.15)" />
+
+      <!-- Colina de nieve trasera -->
+      <path d="M0,915 Q480,860 980,905 T1920,885 L1920,1080 L0,1080 Z" fill="url(#snowBackGrad)" />
+
+      <!-- Fila principal de pinos -->
+      <use href="#pineTreeFront" transform="translate(150, 535) scale(1.15)" />
+      <use href="#pineTreeFront" transform="translate(375, 585) scale(1.0)" />
+      <use href="#pineTreeFront" transform="translate(575, 520) scale(1.22)" />
+      <use href="#pineTreeFront" transform="translate(780, 570) scale(1.05)" />
+      <use href="#pineTreeFront" transform="translate(975, 545) scale(1.12)" />
+      <use href="#pineTreeFront" transform="translate(1175, 515) scale(1.24)" />
+      <use href="#pineTreeFront" transform="translate(1375, 580) scale(1.02)" />
+      <use href="#pineTreeFront" transform="translate(1575, 530) scale(1.18)" />
+      <use href="#pineTreeFront" transform="translate(1785, 575) scale(1.06)" />
+
+      <!-- Copos suaves delante de los árboles -->
+      <g fill="#ffffff" opacity="0.65">
+        <circle cx="185" cy="640" r="2.1" />
+        <circle cx="340" cy="720" r="1.7" />
+        <circle cx="560" cy="660" r="2.3" />
+        <circle cx="790" cy="740" r="1.8" />
+        <circle cx="990" cy="680" r="2.0" />
+        <circle cx="1210" cy="650" r="2.2" />
+        <circle cx="1410" cy="730" r="1.7" />
+        <circle cx="1605" cy="675" r="2.1" />
+        <circle cx="1770" cy="715" r="1.8" />
+      </g>
+
+      <!-- Colina de nieve delantera -->
+      <path d="M0,925 Q430,885 940,930 T1920,910 L1920,1080 L0,1080 Z" fill="url(#snowFrontGrad)" />
+    </svg>
+  </div>
 
   <!-- VISTA 1: INICIO UNIFICADO -->
   <div id="view-home" class="panel home-hub-panel">
     <div id="fileProtocolBanner" class="pc-warning-banner hidden" style="margin-top:0;margin-bottom:14px;">
-      Abriste el archivo directamente con doble clic (<code>file://</code>). Para probarlo en local usa <strong>Live Server</strong> en VS Code o <code>npx serve</code> para que el navegador permita cargar módulos JS.
+      <span class="ms-icon">info</span>
+      <span>Abre este proyecto con Live Server o un servidor local para cargar los módulos.</span>
     </div>
 
     <div class="brand-header">
       <div class="brand-title-wrap">
         <div class="brand-mark">SM</div>
         <div>
-          <h1>Sala de Mesa <span class="festive-pill">❄ Navidad 2026</span></h1>
-          <p class="subtitle">Crea una sala pública o privada con tu perfil monocromático y cambia de juego sin salir.</p>
+          <h1>Sala de Mesa</h1>
+          <p class="subtitle">Salas multijugador en tiempo real.</p>
         </div>
       </div>
-      <button type="button" class="secondary icon-btn muteToggleBtn" title="Activar o silenciar sonido">🔊</button>
-    </div>
-
-    <div class="garland-bar">
-      <svg viewBox="0 0 1000 18" preserveAspectRatio="none" width="100%" height="18">
-        <path d="M0 3 Q 125 14, 250 3 T 500 3 T 750 3 T 1000 3" fill="none" stroke="#355249" stroke-width="1.5"/>
-        <circle cx="80" cy="9" r="3.5" fill="#dc2626"/>
-        <circle cx="210" cy="7" r="3.5" fill="#f59e0b"/>
-        <circle cx="340" cy="9" r="3.5" fill="#10b981"/>
-        <circle cx="470" cy="7" r="3.5" fill="#dc2626"/>
-        <circle cx="600" cy="9" r="3.5" fill="#f59e0b"/>
-        <circle cx="730" cy="7" r="3.5" fill="#10b981"/>
-        <circle cx="860" cy="9" r="3.5" fill="#dc2626"/>
-        <circle cx="960" cy="6" r="3.5" fill="#f59e0b"/>
-      </svg>
+      <button type="button" class="secondary icon-btn muteToggleBtn" title="Sonido">
+        <span class="ms-icon">volume_up</span>
+      </button>
     </div>
 
     <div class="home-grid">
       <div class="home-card">
         <div class="section-heading">
-          <h2>Tu Perfil y Sala</h2>
-          <span class="section-tag">Paso 1</span>
+          <h2>Tu sala</h2>
         </div>
 
-        <label for="homeNameInput">Nombre temporal</label>
-        <input type="text" id="homeNameInput" placeholder="Ej. Tyron" maxlength="15" />
+        <label for="homeNameInput">Nombre</label>
+        <input type="text" id="homeNameInput" placeholder="Tu nombre" maxlength="15" />
 
-        <label>Perfil monocromático</label>
+        <label>Perfil</label>
         <div id="homeMonoPicker" class="mono-picker"></div>
 
-        <label>Visibilidad de la sala</label>
+        <label>Tipo de sala</label>
         <div class="room-type-toggle">
-          <button type="button" class="type-btn active" data-room-type="private">🔒 Privada (Código)</button>
-          <button type="button" class="type-btn is-public" data-room-type="public">🌐 Pública (Visible)</button>
+          <button type="button" class="type-btn active" data-room-type="private">
+            <span class="ms-icon">lock</span> Privada
+          </button>
+          <button type="button" class="type-btn is-public" data-room-type="public">
+            <span class="ms-icon">public</span> Pública
+          </button>
         </div>
 
         <div id="publicRoomNameWrap" class="hidden">
-          <label for="publicRoomTitleInput">Nombre de la sala pública</label>
-          <input type="text" id="publicRoomTitleInput" placeholder="Ej. Mesa Navideña de Tyron" maxlength="26" />
+          <label for="publicRoomTitleInput">Nombre de la sala</label>
+          <input type="text" id="publicRoomTitleInput" placeholder="Ej. Mesa de Tyron" maxlength="26" />
         </div>
 
-        <button type="button" id="createUnifiedRoomBtn">Crear Sala</button>
+        <button type="button" id="createUnifiedRoomBtn">Crear sala</button>
 
-        <div class="divider"><span>o entra con código privado</span></div>
+        <div class="divider"><span>o entra con código</span></div>
 
         <div class="inline-join">
           <input type="text" id="joinPrivateCodeInput" placeholder="CÓDIGO" maxlength="6" />
@@ -77,20 +295,20 @@
       <div style="display: flex; flex-direction: column; gap: 16px;">
         <div class="home-card public-rooms-box" style="margin-bottom: 0;">
           <div class="section-heading">
-            <h2>Salas Públicas Activas</h2>
-            <span id="publicRoomsCount" class="section-tag">0 en vivo</span>
+            <h2>Salas públicas</h2>
+            <span id="publicRoomsCount" class="section-tag">0 activas</span>
           </div>
           <div id="publicRoomsList" class="public-rooms-list"></div>
         </div>
 
         <div class="home-card">
           <div class="section-heading">
-            <h2>Juegos de la Plataforma</h2>
-            <span class="section-tag">Crea o únete para jugar</span>
+            <h2>Juegos</h2>
           </div>
           <div id="catalogPreviewGrid" class="games-grid"></div>
           <div id="mobileNotice" class="pc-warning-banner hidden">
-            <span>Estás en móvil: <strong>UNO</strong> está bloqueado y solo funciona en PC.</span>
+            <span class="ms-icon">desktop_windows</span>
+            <span><strong>UNO</strong> solo está disponible en PC.</span>
           </div>
         </div>
       </div>
@@ -101,16 +319,18 @@
   <div id="view-invite" class="panel hidden">
     <div class="top-bar">
       <div>
-        <h1>Invitación a Sala <span class="festive-pill">❄ Navidad</span></h1>
-        <p class="subtitle">Configura tu nombre y perfil monocromático para entrar.</p>
+        <h1>Invitación a sala</h1>
+        <p class="subtitle">Elige tu nombre y perfil para entrar.</p>
       </div>
-      <button type="button" class="secondary icon-btn muteToggleBtn" title="Activar o silenciar sonido">🔊</button>
+      <button type="button" class="secondary icon-btn muteToggleBtn" title="Sonido">
+        <span class="ms-icon">volume_up</span>
+      </button>
     </div>
 
     <div class="invite-box">
       <div>
-        <div style="font-size: 0.72rem; color: var(--muted); text-transform: uppercase;">Estado</div>
-        <strong style="font-size: 1rem;">Sala Multijugador</strong>
+        <div style="font-size: 0.72rem; color: var(--muted); text-transform: uppercase;">Sala</div>
+        <strong style="font-size: 1rem;">Multijugador</strong>
       </div>
       <div style="text-align: right;">
         <div style="font-size: 0.72rem; color: var(--muted); text-transform: uppercase; margin-bottom: 2px;">Código</div>
@@ -118,14 +338,14 @@
       </div>
     </div>
 
-    <label for="inviteNameInput">Tu nombre temporal</label>
-    <input type="text" id="inviteNameInput" placeholder="Escribe tu apodo" maxlength="15" />
+    <label for="inviteNameInput">Nombre</label>
+    <input type="text" id="inviteNameInput" placeholder="Tu nombre" maxlength="15" />
 
-    <label>Perfil monocromático</label>
+    <label>Perfil</label>
     <div id="inviteMonoPicker" class="mono-picker"></div>
 
-    <button type="button" id="acceptInviteBtn">Entrar a la sala</button>
-    <button type="button" id="cancelInviteBtn" class="secondary">Ir al inicio</button>
+    <button type="button" id="acceptInviteBtn">Entrar</button>
+    <button type="button" id="cancelInviteBtn" class="secondary">Volver al inicio</button>
   </div>
 
   <!-- VISTA 3: SALA UNIFICADA -->
@@ -140,7 +360,9 @@
           </div>
         </div>
         <div class="room-actions">
-          <button type="button" class="secondary icon-btn muteToggleBtn" title="Sonido">🔊</button>
+          <button type="button" class="secondary icon-btn muteToggleBtn" title="Sonido">
+            <span class="ms-icon">volume_up</span>
+          </button>
           <button type="button" id="copyLinkBtn" class="secondary">Link</button>
           <button type="button" id="leaveRoomBtn" class="secondary">Salir</button>
         </div>
@@ -151,13 +373,19 @@
       <div id="gameControls"></div>
 
       <div id="adminPlayingBar" class="admin-controls-grid hidden">
-        <button type="button" id="adminPauseBtn" class="secondary">⏸ Pausar</button>
-        <button type="button" id="adminRestartBtn" class="secondary">↻ Reiniciar</button>
-        <button type="button" id="adminSwitchGameBtn" class="secondary">⇄ Juego</button>
+        <button type="button" id="adminPauseBtn" class="secondary">
+          <span class="ms-icon">pause</span> Pausar
+        </button>
+        <button type="button" id="adminRestartBtn" class="secondary">
+          <span class="ms-icon">refresh</span> Reiniciar
+        </button>
+        <button type="button" id="adminSwitchGameBtn" class="secondary">
+          <span class="ms-icon">swap_horiz</span> Juego
+        </button>
       </div>
 
       <div class="chat-box">
-        <div class="chat-header">💬 Chat de la sala</div>
+        <div class="chat-header"><span class="ms-icon">chat</span> Chat</div>
         <div id="chatMessages" class="chat-messages"></div>
         <form id="chatForm" class="chat-form">
           <input type="text" id="chatInput" placeholder="Escribe un mensaje..." maxlength="140" autocomplete="off" />
@@ -172,16 +400,15 @@
       <div id="roomLobbyContainer" class="room-lobby-view">
         <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
           <div>
-            <h2 id="lobbyHeading">Selecciona el juego de la mesa</h2>
-            <p id="lobbySubheading" class="subtitle">El administrador elige el juego y cuándo iniciar la partida.</p>
+            <h2 id="lobbyHeading">Elige un juego</h2>
+            <p id="lobbySubheading" class="subtitle">El administrador controla la partida.</p>
           </div>
-          <span class="festive-pill">🎄 Misma sala</span>
         </div>
 
         <div id="lobbyGamesGrid" class="lobby-games-grid"></div>
 
         <div id="lobbyPlayerCountWrap">
-          <label style="margin-top: 0;">Cantidad de jugadores para este juego</label>
+          <label style="margin-top: 0;">Jugadores</label>
           <div class="segmented-control" id="lobbyCountControls">
             <button type="button" class="seg-btn" data-count="2">2 Jugadores</button>
             <button type="button" class="seg-btn" data-count="3">3 Jugadores</button>
@@ -190,30 +417,42 @@
         </div>
 
         <div id="lobbyAdminStartWrap">
-          <button type="button" id="startMatchBtn" class="emerald-btn">▶ Iniciar Partida</button>
+          <button type="button" id="startMatchBtn" class="emerald-btn">
+            <span class="ms-icon">play_arrow</span> Iniciar partida
+          </button>
         </div>
         <div id="lobbyGuestWaitMsg" class="status hidden" style="margin-top: 4px;">
-          Esperando a que el administrador inicie la partida...
+          Esperando a que el administrador inicie la partida.
         </div>
       </div>
 
       <div id="pauseOverlay" class="stage-overlay hidden">
         <div class="modal-card">
-          <div style="font-size: 2rem; margin-bottom: 6px;">⏸️</div>
-          <h2>Partida en Pausa</h2>
-          <p class="subtitle" style="margin-top: 6px;">El juego está detenido temporalmente. El chat sigue activo.</p>
-          <button type="button" id="resumeFromOverlayBtn" class="emerald-btn" style="margin-top: 16px;">▶ Reanudar Partida</button>
+          <div style="margin-bottom: 8px; color: var(--text);">
+            <span class="ms-icon" style="font-size: 38px;">pause_circle</span>
+          </div>
+          <h2>Partida en pausa</h2>
+          <p class="subtitle" style="margin-top: 6px;">El juego está detenido temporalmente.</p>
+          <button type="button" id="resumeFromOverlayBtn" class="emerald-btn" style="margin-top: 16px;">
+            <span class="ms-icon">play_arrow</span> Reanudar
+          </button>
         </div>
       </div>
 
       <div id="voteOverlay" class="stage-overlay hidden">
         <div class="modal-card">
-          <div style="font-size: 1.8rem; margin-bottom: 4px;">🗳️</div>
-          <h2>Votación en Sala Pública</h2>
+          <div style="margin-bottom: 6px; color: var(--text);">
+            <span class="ms-icon" style="font-size: 34px;">how_to_vote</span>
+          </div>
+          <h2>Votación</h2>
           <p id="voteDescription" class="subtitle" style="margin-top: 8px; color: var(--text);"></p>
           <div id="voteActionsRow" class="vote-buttons-row">
-            <button type="button" id="voteYesBtn" class="emerald-btn">✅ Aprobar</button>
-            <button type="button" id="voteNoBtn">❌ Rechazar</button>
+            <button type="button" id="voteYesBtn" class="emerald-btn">
+              <span class="ms-icon">check</span> Aprobar
+            </button>
+            <button type="button" id="voteNoBtn">
+              <span class="ms-icon">close</span> Rechazar
+            </button>
           </div>
           <div id="voteStatusTally" class="vote-tally-bar">Calculando votos...</div>
         </div>
@@ -362,9 +601,9 @@
     let isEnteringRoom = false;
 
     function syncMuteButtons() {
-      const icon = sfx.isMuted() ? '🔇' : '🔊';
+      const iconName = sfx.isMuted() ? 'volume_off' : 'volume_up';
       document.querySelectorAll('.muteToggleBtn').forEach(btn => {
-        btn.textContent = icon;
+        btn.innerHTML = `<span class="ms-icon">${iconName}</span>`;
       });
     }
 
@@ -451,7 +690,7 @@
         card.onclick = () => {
           if (locked) {
             sfx.rivalLeave();
-            alert('UNO está disponible exclusivamente en pantallas de PC.');
+            alert('UNO solo está disponible en PC.');
             return;
           }
           sfx.selectGame();
@@ -474,10 +713,10 @@
     function renderPublicRoomsList(rooms) {
       publicRoomsCache = rooms;
       const listEl = $('publicRoomsList');
-      $('publicRoomsCount').textContent = `${rooms.length} en vivo`;
+      $('publicRoomsCount').textContent = `${rooms.length} activas`;
 
       if (rooms.length === 0) {
-        listEl.innerHTML = `<div class="empty-public-msg">No hay salas públicas abiertas ahora mismo. ¡Crea una pública a la izquierda para que todos la vean!</div>`;
+        listEl.innerHTML = `<div class="empty-public-msg">No hay salas públicas disponibles.</div>`;
         return;
       }
 
@@ -579,7 +818,7 @@
           isCreator,
           initialRoomConfig: {
             roomType,
-            roomName: roomName.trim() || `Mesa de ${name}`,
+            roomName: roomName.trim() || `Sala de ${name}`,
             selectedGame: preferredGameId,
             playerCount: GAMES[preferredGameId]?.configurablePlayers ? 4 : 2
           },
@@ -656,10 +895,10 @@
 
           if (action === 'PAUSE') {
             net.setRoomState(prev => ({ ...prev, isPaused: true, activeVote: null }));
-            net.pushSystemChat('⏸️ Partida pausada.');
+            net.pushSystemChat('Partida pausada.');
           } else if (action === 'RESUME') {
             net.setRoomState(prev => ({ ...prev, isPaused: false, activeVote: null }));
-            net.pushSystemChat('▶️ Partida reanudada.');
+            net.pushSystemChat('Partida reanudada.');
           } else if (action === 'RESTART') {
             const gameDef = GAMES[rState.selectedGame];
             if (!gameDef) return;
@@ -670,7 +909,7 @@
               activeVote: null,
               gameState: freshConfig.initialState
             }));
-            net.pushSystemChat(`↻ Partida de ${gameDef.name} reiniciada.`);
+            net.pushSystemChat(`Partida de ${gameDef.name} reiniciada.`);
           } else if (action === 'CHANGE_GAME') {
             const nextGameId = targetGame || rState.selectedGame;
             const gameDef = GAMES[nextGameId];
@@ -690,7 +929,7 @@
                 activeVote: null,
                 gameState: freshConfig.initialState
               }));
-              net.pushSystemChat(`🎲 Cambio de juego a ${gameDef.name} (${nextCount} jug.).`);
+              net.pushSystemChat(`Cambio de juego a ${gameDef.name} (${nextCount} jug.).`);
             } else {
               net.setRoomState(prev => ({
                 ...prev,
@@ -699,7 +938,7 @@
                 activeVote: null,
                 gameState: null
               }));
-              net.pushSystemChat('📋 La sala volvió al selector de juegos.');
+              net.pushSystemChat('La sala volvió al selector de juegos.');
             }
           }
         }
@@ -732,7 +971,7 @@
               expiresAt: Date.now() + 15000
             }
           }));
-          net.pushSystemChat(`🗳️ ${name} propone: ${labelText}. ¡Voten ahora!`);
+          net.pushSystemChat(`${name} propone: ${labelText}.`);
         }
 
         function evaluatePublicVote(rState) {
@@ -760,11 +999,11 @@
 
           if ((allVoted || expired) && rState.adminId === net.userId) {
             if (yes > no) {
-              net.pushSystemChat(`✅ Votación aprobada (${yes} a favor, ${no} en contra).`);
+              net.pushSystemChat(`Votación aprobada (${yes} a favor, ${no} en contra).`);
               executeAdminAction(vote.action, vote.targetGame, vote.targetCount);
             } else {
               net.setRoomState(prev => ({ ...prev, activeVote: null }));
-              net.pushSystemChat(`❌ Votación rechazada (${yes} a favor, ${no} en contra).`);
+              net.pushSystemChat(`Votación rechazada (${yes} a favor, ${no} en contra).`);
             }
           }
         }
@@ -825,10 +1064,10 @@
             const yesCount = vals.filter(v => v === true).length;
             const noCount = vals.filter(v => v === false).length;
             $('voteStatusTally').textContent = isProposer
-              ? `Esperando respuesta de los jugadores... (Sí: ${yesCount} · No: ${noCount})`
+              ? `Esperando votos... (Sí: ${yesCount} · No: ${noCount})`
               : alreadyVoted
-                ? `Tu voto fue registrado (Sí: ${yesCount} · No: ${noCount})`
-                : `Votos actuales — Sí: ${yesCount} · No: ${noCount}`;
+                ? `Voto registrado (Sí: ${yesCount} · No: ${noCount})`
+                : `Votos — Sí: ${yesCount} · No: ${noCount}`;
 
             evaluatePublicVote(rState);
           } else {
@@ -845,13 +1084,13 @@
             const selectedDef = GAMES[rState.selectedGame] || GAMES.parchis;
             const hasMobilePlayer = players.some(p => p.isMobile);
 
-            $('statusText').textContent = `En sala (${players.length}/4) · Elegido: ${selectedDef.name}`;
+            $('statusText').textContent = `En sala (${players.length}/4) · ${selectedDef.name}`;
             $('lobbyHeading').textContent = isAdmin
-              ? 'Elige el juego para iniciar'
-              : `Juego seleccionado: ${selectedDef.name}`;
+              ? 'Elige un juego'
+              : `Juego: ${selectedDef.name}`;
             $('lobbySubheading').textContent = rState.roomType === 'public'
-              ? 'Sala pública: los cambios durante la partida se deciden por votación.'
-              : 'Sala privada: el administrador controla el ritmo de la partida.';
+              ? 'Los cambios durante la partida se deciden por votación.'
+              : 'El administrador controla la partida.';
 
             $('lobbyGamesGrid').innerHTML = Object.values(GAMES).map(g => {
               const blockedMobile = g.pcOnly && hasMobilePlayer;
@@ -861,7 +1100,7 @@
                   <div class="lobby-game-thumb">${GAME_ART[g.id]}</div>
                   <div>
                     <div style="font-weight:700;font-size:0.95rem;">${g.name}</div>
-                    <div style="font-size:0.76rem;color:var(--muted);">${blockedMobile ? 'Bloqueado (hay jugador en móvil)' : g.playersText}</div>
+                    <div style="font-size:0.76rem;color:var(--muted);">${blockedMobile ? 'Solo disponible en PC' : g.playersText}</div>
                   </div>
                 </div>
               `;
@@ -874,7 +1113,7 @@
                   const gObj = GAMES[gId];
                   if (gObj.pcOnly && hasMobilePlayer) {
                     sfx.rivalLeave();
-                    alert('No puedes elegir UNO mientras haya un jugador conectado desde teléfono.');
+                    alert('UNO no está disponible mientras haya un jugador en móvil.');
                     return;
                   }
                   sfx.selectGame();
@@ -907,9 +1146,9 @@
             const canStartNow = players.length >= needed && !(selectedDef.pcOnly && hasMobilePlayer);
             const startBtn = $('startMatchBtn');
             startBtn.disabled = !canStartNow;
-            startBtn.textContent = canStartNow
-              ? `▶ Iniciar ${selectedDef.name} (${needed} jug.)`
-              : `Esperando jugadores (${players.length}/${needed})...`;
+            startBtn.innerHTML = canStartNow
+              ? `<span class="ms-icon">play_arrow</span> Iniciar ${selectedDef.name} (${needed})`
+              : `Esperando jugadores (${players.length}/${needed})`;
 
             startBtn.onclick = () => {
               if (!isAdmin || !canStartNow) return;
@@ -923,7 +1162,7 @@
                 activeVote: null,
                 gameState: cfg.initialState
               }));
-              net.pushSystemChat(`🎮 ¡Comenzó la partida de ${selectedDef.name}!`);
+              net.pushSystemChat(`Comenzó la partida de ${selectedDef.name}.`);
             };
             return;
           }
@@ -933,18 +1172,20 @@
           $('adminPlayingBar').classList.toggle('hidden', !isAdmin);
 
           const pauseBtn = $('adminPauseBtn');
-          pauseBtn.textContent = rState.isPaused ? '▶ Seguir' : '⏸ Pausar';
+          pauseBtn.innerHTML = rState.isPaused
+            ? '<span class="ms-icon">play_arrow</span> Seguir'
+            : '<span class="ms-icon">pause</span> Pausar';
           pauseBtn.onclick = () => {
             if (rState.isPaused) requestAdminAction('RESUME', 'reanudar la partida');
             else requestAdminAction('PAUSE', 'pausar la partida');
           };
 
           $('adminRestartBtn').onclick = () => {
-            requestAdminAction('RESTART', 'reiniciar la partida actual');
+            requestAdminAction('RESTART', 'reiniciar la partida');
           };
 
           $('adminSwitchGameBtn').onclick = () => {
-            requestAdminAction('CHANGE_GAME', 'cambiar de juego en la sala');
+            requestAdminAction('CHANGE_GAME', 'cambiar de juego');
           };
 
           const activeDef = GAMES[rState.selectedGame] || GAMES.tictactoe;
@@ -968,7 +1209,6 @@
           }
         }
 
-        // Renderizado inicial una vez que net ya está inicializado
         renderPlayersBar(net.getPlayers(), net.userId);
         renderRoomUI(net.getRoomState());
 
@@ -1007,7 +1247,7 @@
         $('copyLinkBtn').onclick = () => {
           sfx.uiNotify();
           navigator.clipboard.writeText(window.location.href);
-          $('copyLinkBtn').textContent = '¡Copiado!';
+          $('copyLinkBtn').textContent = 'Copiado';
           setTimeout(() => ($('copyLinkBtn').textContent = 'Link'), 2000);
         };
 
