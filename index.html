@@ -118,7 +118,6 @@
           <stop offset="100%" stop-color="#e8eff7" />
         </linearGradient>
 
-        <!-- Pino plano trasero -->
         <g id="pineTreeBack">
           <rect x="-12" y="250" width="24" height="55" fill="#4f6b56" />
           <polygon points="0,125 -125,265 125,265" fill="#77a37c" />
@@ -128,30 +127,20 @@
           <polygon points="0,0 -56,88 56,88" fill="#8bb68f" />
         </g>
 
-        <!-- Pino plano principal -->
         <g id="pineTreeFront">
           <rect x="-15" y="295" width="30" height="70" fill="#4d392b" />
-          <!-- Nivel 4 (base) -->
           <polygon points="0,150 -150,315 150,315" fill="#599e57" />
-          <!-- Sombra nivel 3 -->
           <polygon points="0,104 -126,252 126,252" fill="#488647" />
-          <!-- Nivel 3 -->
           <polygon points="0,96 -125,242 125,242" fill="#60a75e" />
-          <!-- Sombra nivel 2 -->
           <polygon points="0,54 -98,182 98,182" fill="#488647" />
-          <!-- Nivel 2 -->
           <polygon points="0,46 -97,172 97,172" fill="#65ad63" />
-          <!-- Sombra nivel 1 -->
           <polygon points="0,8 -68,112 68,112" fill="#488647" />
-          <!-- Nivel 1 (cima) -->
           <polygon points="0,0 -66,102 66,102" fill="#6cb46a" />
         </g>
       </defs>
 
-      <!-- Cielo nocturno -->
       <rect width="1920" height="1080" fill="url(#nightSkyGrad)" />
 
-      <!-- Nieve en el cielo -->
       <g fill="#e6effa">
         <circle cx="95" cy="84" r="2.2" opacity="0.8" />
         <circle cx="210" cy="150" r="1.6" opacity="0.55" />
@@ -191,7 +180,6 @@
         <circle cx="1785" cy="450" r="2.0" opacity="0.65" />
       </g>
 
-      <!-- Fila trasera de pinos -->
       <use href="#pineTreeBack" transform="translate(65, 575) scale(1.05)" />
       <use href="#pineTreeBack" transform="translate(260, 540) scale(1.18)" />
       <use href="#pineTreeBack" transform="translate(465, 595) scale(0.95)" />
@@ -203,10 +191,8 @@
       <use href="#pineTreeBack" transform="translate(1660, 575) scale(1.05)" />
       <use href="#pineTreeBack" transform="translate(1855, 550) scale(1.15)" />
 
-      <!-- Colina de nieve trasera -->
       <path d="M0,915 Q480,860 980,905 T1920,885 L1920,1080 L0,1080 Z" fill="url(#snowBackGrad)" />
 
-      <!-- Fila principal de pinos -->
       <use href="#pineTreeFront" transform="translate(150, 535) scale(1.15)" />
       <use href="#pineTreeFront" transform="translate(375, 585) scale(1.0)" />
       <use href="#pineTreeFront" transform="translate(575, 520) scale(1.22)" />
@@ -217,7 +203,6 @@
       <use href="#pineTreeFront" transform="translate(1575, 530) scale(1.18)" />
       <use href="#pineTreeFront" transform="translate(1785, 575) scale(1.06)" />
 
-      <!-- Copos suaves delante de los árboles -->
       <g fill="#ffffff" opacity="0.65">
         <circle cx="185" cy="640" r="2.1" />
         <circle cx="340" cy="720" r="1.7" />
@@ -230,7 +215,6 @@
         <circle cx="1770" cy="715" r="1.8" />
       </g>
 
-      <!-- Colina de nieve delantera -->
       <path d="M0,925 Q430,885 940,930 T1920,910 L1920,1080 L0,1080 Z" fill="url(#snowFrontGrad)" />
     </svg>
   </div>
@@ -475,6 +459,7 @@
     import { connect4Config, mountConnect4 } from './js/games/connect4.js';
     import { createParchisConfig, mountParchis } from './js/games/parchis.js';
     import { createUnoConfig, mountUno } from './js/games/uno.js';
+    import { createStopConfig, mountStop } from './js/games/stop.js';
 
     function isMobileDevice() {
       const mobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
@@ -483,6 +468,16 @@
     }
 
     const GAME_ART = {
+      stop: `
+        <svg viewBox="0 0 260 110" fill="none">
+          <rect x="74" y="18" width="112" height="74" rx="10" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+          <line x1="88" y1="38" x2="132" y2="38" stroke="#475569" stroke-width="3" stroke-linecap="round"/>
+          <line x1="88" y1="55" x2="124" y2="55" stroke="#475569" stroke-width="3" stroke-linecap="round"/>
+          <line x1="88" y1="72" x2="136" y2="72" stroke="#475569" stroke-width="3" stroke-linecap="round"/>
+          <polygon points="154,28 172,28 184,40 184,58 172,70 154,70 142,58 142,40" fill="#dc2626" stroke="#ffffff" stroke-width="2"/>
+          <text x="163" y="53" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800" letter-spacing="0.5">STOP</text>
+        </svg>
+      `,
       uno: `
         <svg viewBox="0 0 260 110" fill="none">
           <g transform="translate(88,16) rotate(-16)">
@@ -550,6 +545,16 @@
     };
 
     const GAMES = {
+      stop: {
+        id: 'stop',
+        name: 'Stop',
+        playersText: '2 a 4 jugadores',
+        pcOnly: false,
+        configurablePlayers: true,
+        getConfig: count => createStopConfig(count),
+        mount: (boardEl, controlsEl, statusEl, net, count) =>
+          mountStop(boardEl, controlsEl, statusEl, net, count)
+      },
       uno: {
         id: 'uno',
         name: 'UNO',
@@ -595,7 +600,7 @@
     const $ = id => document.getElementById(id);
     let selectedAvatarId = localStorage.getItem('sala_mono_avatar') || MONO_PROFILES[0].id;
     let selectedRoomType = 'private';
-    let preferredGameId = isMobileDevice() ? 'parchis' : 'uno';
+    let preferredGameId = 'stop';
     let publicDirClient = null;
     let publicRoomsCache = [];
     let isEnteringRoom = false;
@@ -1081,7 +1086,7 @@
             $('adminPlayingBar').classList.add('hidden');
             $('roomLobbyContainer').classList.remove('hidden');
 
-            const selectedDef = GAMES[rState.selectedGame] || GAMES.parchis;
+            const selectedDef = GAMES[rState.selectedGame] || GAMES.stop;
             const hasMobilePlayer = players.some(p => p.isMobile);
 
             $('statusText').textContent = `En sala (${players.length}/4) · ${selectedDef.name}`;
