@@ -65,7 +65,8 @@ const CARD_SYMBOLS = [
 ];
 
 const SYMBOL_MAP = Object.fromEntries(CARD_SYMBOLS.map(s => [s.id, s]));
-const RESOLVE_DELAY_MS = 1150;
+const RESOLVE_DELAY_MS = 1250;
+const ADMIN_FALLBACK_MS = 3600;
 
 function shuffleArray(list) {
   const arr = [...list];
@@ -106,11 +107,19 @@ function injectMemoramaStyles() {
   style.textContent = `
     .memo-wrap {
       width: 100%;
-      max-width: 740px;
+      height: 100%;
+      max-width: 760px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      justify-content: center;
+      gap: 10px;
+      box-sizing: border-box;
+    }
+
+    .memo-wrap.is-finished {
+      height: auto;
+      margin: auto;
       padding-bottom: 10px;
     }
 
@@ -122,7 +131,8 @@ function injectMemoramaStyles() {
       background: rgba(13, 23, 36, 0.88);
       border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 12px;
-      padding: 10px 14px;
+      padding: 9px 14px;
+      flex-shrink: 0;
       flex-wrap: wrap;
     }
 
@@ -134,12 +144,12 @@ function injectMemoramaStyles() {
 
     .memo-turn-title {
       font-weight: 700;
-      font-size: 0.94rem;
+      font-size: 0.92rem;
       color: #f8fafc;
     }
 
     .memo-turn-sub {
-      font-size: 0.77rem;
+      font-size: 0.76rem;
       color: #94a3b8;
     }
 
@@ -154,9 +164,9 @@ function injectMemoramaStyles() {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 5px 10px;
+      padding: 4px 10px;
       border-radius: 999px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 700;
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid rgba(255, 255, 255, 0.1);
@@ -171,38 +181,45 @@ function injectMemoramaStyles() {
 
     .memo-grid {
       display: grid;
-      gap: 10px;
-      width: 100%;
+      gap: 8px;
       margin: 0 auto;
+      flex-shrink: 1;
     }
 
     .memo-grid.cols-4 {
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      max-width: 520px;
+      width: min(100%, calc(100dvh - 185px), 470px);
     }
 
     .memo-grid.cols-5 {
       grid-template-columns: repeat(5, minmax(0, 1fr));
-      max-width: 620px;
+      width: min(100%, calc((100dvh - 185px) * 1.25), 590px);
     }
 
     .memo-grid.cols-6 {
       grid-template-columns: repeat(6, minmax(0, 1fr));
-      max-width: 720px;
+      width: min(100%, calc((100dvh - 185px) * 1.5), 710px);
     }
 
     @media (max-width: 600px) {
+      .memo-wrap {
+        height: auto;
+        justify-content: flex-start;
+      }
+
       .memo-grid.cols-4,
       .memo-grid.cols-5,
       .memo-grid.cols-6 {
         grid-template-columns: repeat(4, minmax(0, 1fr));
+        width: 100%;
+        max-width: 420px;
         gap: 7px;
       }
     }
 
     .memo-card {
       position: relative;
-      aspect-ratio: 1 / 1.08;
+      aspect-ratio: 1 / 1;
       background: transparent !important;
       border: none !important;
       padding: 0 !important;
@@ -222,8 +239,8 @@ function injectMemoramaStyles() {
       width: 100%;
       height: 100%;
       transform-style: preserve-3d;
-      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
-      border-radius: 12px;
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+      border-radius: 11px;
     }
 
     .memo-card.is-flipped .memo-card-inner,
@@ -236,7 +253,7 @@ function injectMemoramaStyles() {
       inset: 0;
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
-      border-radius: 12px;
+      border-radius: 11px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -255,9 +272,9 @@ function injectMemoramaStyles() {
     }
 
     .memo-back-pattern {
-      width: 26px;
-      height: 26px;
-      border-radius: 7px;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
       border: 2px solid rgba(255, 255, 255, 0.14);
       transform: rotate(45deg);
     }
@@ -269,6 +286,11 @@ function injectMemoramaStyles() {
       box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
     }
 
+    .memo-card.is-mismatch .memo-front {
+      border-color: rgba(239, 68, 68, 0.75);
+      box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.35);
+    }
+
     .memo-card.is-matched .memo-front {
       background: rgba(15, 31, 42, 0.85);
       border-color: rgba(78, 150, 80, 0.65);
@@ -278,8 +300,8 @@ function injectMemoramaStyles() {
     .memo-symbol-icon {
       width: 46%;
       height: 46%;
-      max-width: 44px;
-      max-height: 44px;
+      max-width: 42px;
+      max-height: 42px;
       color: var(--card-accent, #f8fafc);
       display: flex;
       align-items: center;
@@ -349,7 +371,7 @@ export function createMemoramaConfig(playerCount = 2, pairCount = 10) {
       scores: {},
       streak: 0,
       resolving: false,
-      resolveAt: null
+      resolveKey: null
     }
   };
 }
@@ -361,7 +383,7 @@ export function mountMemorama(boardEl, controlsEl, statusEl, net) {
   let state = net.getState() || createMemoramaConfig(players.length).initialState;
   let renderedBoardKey = '';
   let resolveTimeout = null;
-  let scheduledResolveAt = null;
+  let scheduledResolveKey = null;
 
   function isAdmin() {
     const rState = net.getRoomState();
@@ -389,13 +411,14 @@ export function mountMemorama(boardEl, controlsEl, statusEl, net) {
       clearTimeout(resolveTimeout);
       resolveTimeout = null;
     }
-    scheduledResolveAt = null;
+    scheduledResolveKey = null;
   }
 
-  function completeMismatchResolve() {
+  function completeMismatchResolve(expectedKey) {
     clearPendingResolve();
     const latest = net.getState();
     if (!latest || latest.phase !== 'PLAYING' || !latest.resolving) return;
+    if (expectedKey && latest.resolveKey && latest.resolveKey !== expectedKey) return;
     if (isPaused()) return;
 
     const totalPlayers = Math.max(1, players.length);
@@ -405,7 +428,7 @@ export function mountMemorama(boardEl, controlsEl, statusEl, net) {
       ...latest,
       flippedIndices: [],
       resolving: false,
-      resolveAt: null,
+      resolveKey: null,
       streak: 0,
       turnIndex: nextTurn
     });
@@ -421,19 +444,22 @@ export function mountMemorama(boardEl, controlsEl, statusEl, net) {
       return;
     }
 
-    const canResolve = isMyTurn() || isAdmin();
-    if (!canResolve) return;
+    const activeTurn = isMyTurn();
+    const adminBackup = !activeTurn && isAdmin();
+    if (!activeTurn && !adminBackup) return;
 
-    const targetTime = state.resolveAt || (Date.now() + RESOLVE_DELAY_MS);
-    if (scheduledResolveAt === targetTime && resolveTimeout) return;
+    const flipped = Array.isArray(state.flippedIndices) ? state.flippedIndices : [];
+    const currentKey = state.resolveKey || `${state.turnIndex}-${flipped.join(',')}`;
+    const timerTag = `${activeTurn ? 'turn' : 'admin'}:${currentKey}`;
+
+    if (scheduledResolveKey === timerTag && resolveTimeout) return;
 
     clearPendingResolve();
-    scheduledResolveAt = targetTime;
+    scheduledResolveKey = timerTag;
 
-    const extraBuffer = isMyTurn() ? 0 : 350;
-    const waitMs = Math.max(80, targetTime - Date.now() + extraBuffer);
+    const waitMs = activeTurn ? RESOLVE_DELAY_MS : ADMIN_FALLBACK_MS;
     resolveTimeout = setTimeout(() => {
-      completeMismatchResolve();
+      completeMismatchResolve(state.resolveKey || null);
     }, waitMs);
   }
 
@@ -487,7 +513,7 @@ export function mountMemorama(boardEl, controlsEl, statusEl, net) {
           cards: updatedCards,
           flippedIndices: [],
           resolving: false,
-          resolveAt: null,
+          resolveKey: null,
           streak: nextStreak,
           scores: nextScores
         });
@@ -502,17 +528,18 @@ export function mountMemorama(boardEl, controlsEl, statusEl, net) {
           cards: updatedCards,
           flippedIndices: [],
           resolving: false,
-          resolveAt: null,
+          resolveKey: null,
           streak: nextStreak,
           scores: nextScores
         });
       }
     } else {
+      const uniqueKey = `${latest.turnIndex || 0}-${firstIdx}-${cardIndex}-${Math.random().toString(36).slice(2, 6)}`;
       net.setState({
         ...latest,
         flippedIndices: [firstIdx, cardIndex],
         resolving: true,
-        resolveAt: Date.now() + RESOLVE_DELAY_MS
+        resolveKey: uniqueKey
       });
     }
   }
@@ -633,6 +660,7 @@ export function mountMemorama(boardEl, controlsEl, statusEl, net) {
 
       btn.classList.toggle('is-matched', isMatched);
       btn.classList.toggle('is-flipped', isFlipped);
+      btn.classList.toggle('is-mismatch', Boolean(state.resolving && isFlipped && !isMatched));
       btn.disabled = !canInteract || isMatched || isFlipped;
 
       const ownerEl = btn.querySelector(`[data-memo-owner="${idx}"]`);
@@ -658,7 +686,7 @@ export function mountMemorama(boardEl, controlsEl, statusEl, net) {
       .sort((a, b) => b.pairs - a.pairs);
 
     boardEl.innerHTML = `
-      <div class="memo-wrap">
+      <div class="memo-wrap is-finished">
         <div class="memo-topbar">
           <div class="memo-turn-box">
             <div style="width:42px;height:42px;border-radius:10px;background:#4e9650;color:#fff;display:flex;align-items:center;justify-content:center;">
