@@ -14,6 +14,8 @@ const KEYBOARD_ROWS = [
 
 const MAX_ATTEMPTS = 6;
 const WORD_LENGTH = 5;
+const GRACE_SECONDS = 45;
+const GRACE_DURATION_MS = GRACE_SECONDS * 1000;
 
 function escapeHtml(str) {
   return String(str || '')
@@ -21,6 +23,13 @@ function escapeHtml(str) {
     .replace(/</g, '<')
     .replace(/>/g, '>')
     .replace(/"/g, '"');
+}
+
+function formatCountdown(ms) {
+  const totalSec = Math.max(0, Math.ceil(ms / 1000));
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return `${mins}:${String(secs).padStart(2, '0')}`;
 }
 
 function evaluateGuess(guess, secret) {
@@ -165,6 +174,32 @@ function injectWordleStyles() {
 
     .wdl-mini-cell.absent {
       background: #475569;
+    }
+
+    .wdl-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+
+    .wdl-status-pill.is-grace {
+      background: rgba(234, 179, 8, 0.16);
+      border-color: rgba(234, 179, 8, 0.55);
+      color: #fde047;
+    }
+
+    .wdl-status-pill.is-urgent {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(239, 68, 68, 0.65);
+      color: #fca5a5;
     }
 
     .wdl-toast {
@@ -416,6 +451,8 @@ export function createWordleConfig(playerCount = 2) {
       phase: 'PLAYING',
       secretWord: pickRandomTargetWord(),
       startedAt: Date.now(),
+      graceEndsAt: null,
+      graceStartedBy: null,
       progress: {}
     }
   };
@@ -430,6 +467,8 @@ export function mountWordle(boardEl, controlsEl, statusEl, net) {
   let renderedViewKey = '';
   let toastTimer = null;
   let shakeTimer = null;
+  let pausedRemainingMs = null;
+  let roundClosing = false;
 
   function isAdmin() {
     const rState = net.getRoomState();
@@ -439,6 +478,15 @@ export function mountWordle(boardEl, controlsEl, statusEl, net) {
   function isPaused() {
     const rState = net.getRoomState();
     return Boolean(rState && rState.isPaused);
+  }
+
+  function getGraceThreshold() {
+    return Math.max(1, Math.ceil(players.length / 2));
+  }
+
+  function getFinishedCount(targetState = state) {
+    const progressMap = targetState?.progress || {};
+    return players.filter(p => Boolean(progressMap[p.id]?.finished)).length;
   }
 
   function getMyProgress(targetState = state) {
@@ -497,9 +545,13 @@ export function mountWordle(boardEl, controlsEl, statusEl, net) {
   }
 
   function finishRoundNow(latestState) {
+    if (roundClosing) return;
+    if (!latestState || latestState.phase === 'FINISHED') return;
+    roundClosing = true;
+
     const ranked = rankPlayers(latestState);
     const top = ranked[0];
-    const secret = latestState.secretWord || 'PLAYA';
+    const secret = normalizeWordleText(latestState.secretWord || 'PLAYA');
 
     net.setState({
       ...latestState,
@@ -564,16 +616,30 @@ export function mountWordle(boardEl, controlsEl, statusEl, net) {
       }
     };
 
-    const allDone = players.length > 0 && players.every(p => Boolean(updatedProgress[p.id]?.finished));
+    const finishedCount = players.filter(p => Boolean(updatedProgress[p.id]?.finished)).length;
+    const allDone = players.length > 0 && finishedCount >= players.length;
+    const threshold = getGraceThreshold();
+    const shouldStartGrace = !allDone && !latest.graceEndsAt && finishedCount >= threshold;
+
+    const nextGraceEndsAt = shouldStartGrace
+      ? Date.now() + GRACE_DURATION_MS
+      : (latest.graceEndsAt || null);
+    const nextGraceStartedBy = shouldStartGrace
+      ? net.userId
+      : (latest.graceStartedBy || null);
+
     const nextState = {
       ...latest,
       phase: allDone ? 'FINISHED' : 'PLAYING',
+      graceEndsAt: nextGraceEndsAt,
+      graceStartedBy: nextGraceStartedBy,
       progress: updatedProgress
     };
 
     net.setState(nextState);
 
     if (allDone) {
+      roundClosing = true;
       const ranked = rankPlayers(nextState);
       const top = ranked[0];
       if (top && top.solved) {
@@ -583,8 +649,17 @@ export function mountWordle(boardEl, controlsEl, statusEl, net) {
       } else {
         net.pushSystemChat(`Nadie adivinó la palabra (${secret}).`);
       }
-    } else if (isSolved) {
-      net.pushSystemChat(`${players.find(p => p.id === net.userId)?.name || 'Un jugador'} adivinó la palabra en ${nextGuesses.length}/${MAX_ATTEMPTS}.`);
+    } else {
+      const myName = players.find(p => p.id === net.userId)?.name || 'Un jugador';
+      if (isSolved) {
+        net.pushSystemChat(`${myName} adivinó la palabra en ${nextGuesses.length}/${MAX_ATTEMPTS}.`);
+      } else if (isFinished) {
+        net.pushSystemChat(`${myName} agotó sus ${MAX_ATTEMPTS} intentos.`);
+      }
+
+      if (shouldStartGrace) {
+        net.pushSystemChat(`Tiempo de gracia iniciado: ${GRACE_SECONDS}s para terminar.`);
+      }
     }
   }
 
@@ -693,18 +768,83 @@ export function mountWordle(boardEl, controlsEl, statusEl, net) {
     });
   }
 
+  function updateGraceStatusBadge() {
+    const topActions = boardEl.querySelector('#wdlTopActions');
+    if (!topActions || !state || state.phase !== 'PLAYING') return;
+
+    const myProg = getMyProgress();
+    const finishedCount = getFinishedCount();
+    const threshold = getGraceThreshold();
+
+    if (!state.graceEndsAt) {
+      if (myProg.finished) {
+        statusEl.textContent = myProg.solved
+          ? `Resuelto (${myProg.guesses.length}/6) · Esperando rivales`
+          : 'Sin intentos · Esperando rivales';
+      } else {
+        statusEl.textContent = `Duelo de Palabras · Intento ${myProg.guesses.length + 1}/6`;
+      }
+
+      topActions.innerHTML = players.length > 1
+        ? `<span class="wdl-status-pill">${finishedCount}/${threshold} para tiempo límite</span>`
+        : '';
+      return;
+    }
+
+    let remainingMs;
+    if (isPaused()) {
+      if (pausedRemainingMs === null) {
+        pausedRemainingMs = Math.max(0, state.graceEndsAt - Date.now());
+      }
+      remainingMs = pausedRemainingMs;
+    } else {
+      if (pausedRemainingMs !== null) {
+        if (isAdmin()) {
+          const adjusted = Date.now() + pausedRemainingMs;
+          pausedRemainingMs = null;
+          net.setState({
+            ...state,
+            graceEndsAt: adjusted
+          });
+          return;
+        }
+        pausedRemainingMs = null;
+      }
+      remainingMs = Math.max(0, state.graceEndsAt - Date.now());
+    }
+
+    const formatted = formatCountdown(remainingMs);
+    const isUrgent = remainingMs <= 10000;
+
+    if (myProg.finished) {
+      statusEl.textContent = `Tiempo de gracia · ${formatted}`;
+    } else {
+      statusEl.textContent = `Intento ${myProg.guesses.length + 1}/6 · Quedan ${formatted}`;
+    }
+
+    topActions.innerHTML = `
+      <span class="wdl-status-pill is-grace ${isUrgent ? 'is-urgent' : ''}">
+        <span class="ms-icon" style="font-size:15px;">timer</span> ${formatted}
+      </span>
+    `;
+
+    if (remainingMs <= 0 && !isPaused()) {
+      const initiatorPresent = players.some(p => p.id === state.graceStartedBy);
+      const isInitiator = state.graceStartedBy === net.userId;
+      const overdueMs = Date.now() - state.graceEndsAt;
+
+      if (isInitiator || (!initiatorPresent && isAdmin()) || (isAdmin() && overdueMs >= 1500)) {
+        finishRoundNow(net.getState() || state);
+      }
+    }
+  }
+
   function updatePlayingView() {
     const secret = normalizeWordleText(state.secretWord);
     const myProg = getMyProgress();
     const activeRow = myProg.guesses.length;
 
-    if (myProg.finished) {
-      statusEl.textContent = myProg.solved
-        ? `Resuelto (${myProg.guesses.length}/6) · Esperando rivales`
-        : 'Sin intentos · Esperando rivales';
-    } else {
-      statusEl.textContent = `Duelo de Palabras · Intento ${activeRow + 1}/6`;
-    }
+    updateGraceStatusBadge();
 
     const rivalsStrip = boardEl.querySelector('#wdlRivalsStrip');
     if (rivalsStrip) {
@@ -743,27 +883,6 @@ export function mountWordle(boardEl, controlsEl, statusEl, net) {
           </div>
         `;
       }).join('');
-    }
-
-    const topActions = boardEl.querySelector('#wdlTopActions');
-    if (topActions) {
-      const anyFinished = players.some(p => Boolean(state.progress?.[p.id]?.finished));
-      if (isAdmin() && anyFinished) {
-        topActions.innerHTML = `
-          <button type="button" id="wdlForceEndBtn" class="secondary" style="padding:6px 10px;font-size:0.76rem;">
-            Revelar
-          </button>
-        `;
-        const forceBtn = topActions.querySelector('#wdlForceEndBtn');
-        if (forceBtn) {
-          forceBtn.onclick = () => {
-            sfx.click();
-            finishRoundNow(net.getState() || state);
-          };
-        }
-      } else {
-        topActions.innerHTML = '';
-      }
     }
 
     const keyRanks = {};
@@ -864,10 +983,34 @@ export function mountWordle(boardEl, controlsEl, statusEl, net) {
       againBtn.onclick = () => {
         sfx.selectGame();
         currentInput = '';
+        roundClosing = false;
+        pausedRemainingMs = null;
         const fresh = createWordleConfig(players.length).initialState;
         net.setState(fresh);
         net.pushSystemChat('Nueva palabra en Duelo de Palabras.');
       };
+    }
+  }
+
+  function checkRosterConditions() {
+    if (!state || state.phase !== 'PLAYING' || players.length === 0) return;
+    if (!isAdmin()) return;
+
+    const finishedCount = getFinishedCount();
+    const allDone = finishedCount >= players.length;
+
+    if (allDone) {
+      finishRoundNow(state);
+      return;
+    }
+
+    if (!state.graceEndsAt && finishedCount >= getGraceThreshold()) {
+      net.setState({
+        ...state,
+        graceEndsAt: Date.now() + GRACE_DURATION_MS,
+        graceStartedBy: net.userId
+      });
+      net.pushSystemChat(`Tiempo de gracia iniciado: ${GRACE_SECONDS}s para terminar.`);
     }
   }
 
@@ -884,11 +1027,20 @@ export function mountWordle(boardEl, controlsEl, statusEl, net) {
     if (renderedViewKey !== roundKey) {
       renderedViewKey = roundKey;
       currentInput = '';
+      roundClosing = false;
+      pausedRemainingMs = null;
       renderPlayingSkeleton();
     }
 
     updatePlayingView();
+    checkRosterConditions();
   }
+
+  const tickInterval = setInterval(() => {
+    if (state && state.phase === 'PLAYING') {
+      updateGraceStatusBadge();
+    }
+  }, 250);
 
   syncUI();
 
@@ -912,6 +1064,7 @@ export function mountWordle(boardEl, controlsEl, statusEl, net) {
       });
     },
     destroy() {
+      clearInterval(tickInterval);
       window.removeEventListener('keydown', onPhysicalKeyDown);
       if (toastTimer) clearTimeout(toastTimer);
       if (shakeTimer) clearTimeout(shakeTimer);
