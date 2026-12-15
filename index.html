@@ -572,6 +572,7 @@
     import { createUnoConfig, mountUno } from './js/games/uno.js';
     import { createStopConfig, mountStop } from './js/games/stop.js';
     import { createMemoramaConfig, mountMemorama } from './js/games/memorama.js';
+    import { createWordleConfig, mountWordle } from './js/games/wordle.js';
 
     function isMobileDevice() {
       const mobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
@@ -588,6 +589,19 @@
           <line x1="88" y1="72" x2="136" y2="72" stroke="#475569" stroke-width="3" stroke-linecap="round"/>
           <polygon points="154,28 172,28 184,40 184,58 172,70 154,70 142,58 142,40" fill="#dc2626" stroke="#ffffff" stroke-width="2"/>
           <text x="163" y="53" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800" letter-spacing="0.5">STOP</text>
+        </svg>
+      `,
+      wordle: `
+        <svg viewBox="0 0 260 110" fill="none">
+          <rect x="86" y="15" width="26" height="24" rx="5" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+          <rect x="117" y="15" width="26" height="24" rx="5" fill="#ca8a04" stroke="#eab308" stroke-width="2"/>
+          <rect x="148" y="15" width="26" height="24" rx="5" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+          <rect x="86" y="43" width="26" height="24" rx="5" fill="#4e9650"/>
+          <rect x="117" y="43" width="26" height="24" rx="5" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+          <rect x="148" y="43" width="26" height="24" rx="5" fill="#ca8a04" stroke="#eab308" stroke-width="2"/>
+          <rect x="86" y="71" width="26" height="24" rx="5" fill="#4e9650"/>
+          <rect x="117" y="71" width="26" height="24" rx="5" fill="#4e9650"/>
+          <rect x="148" y="71" width="26" height="24" rx="5" fill="#4e9650"/>
         </svg>
       `,
       memorama: `
@@ -679,6 +693,17 @@
         getConfig: (count, rState) => createStopConfig(count, rState?.stopDurationSec || 120),
         mount: (boardEl, controlsEl, statusEl, net, count) =>
           mountStop(boardEl, controlsEl, statusEl, net, count)
+      },
+      wordle: {
+        id: 'wordle',
+        name: 'Duelo de Palabras',
+        playersText: '2 a 6 jugadores',
+        maxPlayers: 6,
+        pcOnly: false,
+        configurablePlayers: true,
+        getConfig: count => createWordleConfig(count),
+        mount: (boardEl, controlsEl, statusEl, net, count) =>
+          mountWordle(boardEl, controlsEl, statusEl, net, count)
       },
       memorama: {
         id: 'memorama',
