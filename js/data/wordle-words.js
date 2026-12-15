@@ -53,65 +53,62 @@ const RAW_TARGET_WORDS = [
   'VUELO', 'YEGUA', 'ZORRO'
 ];
 
-const RAW_EXTRA_VALID = [
+const FALLBACK_EXTRA_VALID = [
   'ABREN', 'ABRIR', 'ACTAS', 'ACTOS', 'ACUDE', 'AGUAS', 'AIRES', 'ALGAS',
   'ALGUN', 'ALMAS', 'ALTAS', 'ALTOS', 'AMBAS', 'AMBOS', 'AMIGA', 'ANDAN',
   'ANTES', 'AÑADE', 'AÑOS', 'ARCOS', 'ARMAS', 'ARTES', 'ASILO', 'ATRAS',
-  'AULAS', 'AVES', 'AVISO', 'AZUL', 'BAJAS', 'BAJOS', 'BALAS', 'BAÑOS',
-  'BARES', 'BASES', 'BASTA', 'BEBEN', 'BESOS', 'BIENES', 'BLANCO', 'BOCAS',
-  'BODAS', 'BOLAS', 'BOTAS', 'BOTES', 'BREA', 'BUENA', 'BUSCA', 'CABEN',
-  'CABOS', 'CAFES', 'CAJAS', 'CALLA', 'CAMAS', 'CANAS', 'CAPAS', 'CARAS',
-  'CAROS', 'CASAS', 'CASOS', 'CAZA', 'CEDER', 'CELOS', 'CENAR', 'CENAS',
-  'CEROS', 'CHICA', 'CINES', 'CITAS', 'CLARA', 'CLARO', 'CLUBS', 'CODOS',
-  'COGER', 'COLAS', 'COMEN', 'COMIA', 'COMIO', 'CONOS', 'COPAS', 'CORRE',
-  'CORTA', 'CORTO', 'COSAS', 'COSTO', 'CRECE', 'CREER', 'CRIA', 'CRUDO',
-  'CUBOS', 'CUIDA', 'CURAR', 'CURAS', 'DADOS', 'DAMAS', 'DAÑOS', 'DATOS',
-  'DEBEN', 'DEDOS', 'DEJAN', 'DELGADO', 'DICEN', 'DIERA', 'DIETA', 'DIEZ',
-  'DIGAN', 'DIOS', 'DOSIS', 'DUDAR', 'DUDAS', 'DUELO', 'DURAR', 'DUROS',
-  'ECHAD', 'ECHAN', 'ECHAR', 'EDAD', 'ELLAS', 'ELLOS', 'ENTRA', 'ENTRE',
-  'ENTRO', 'ENVIAR', 'ERIZO', 'ESAS', 'ESOS', 'ESTAN', 'ESTAS', 'ESTOS',
-  'EVITA', 'FASES', 'FEOS', 'FIJAR', 'FILAS', 'FINAS', 'FINCA', 'FINOS',
-  'FLORES', 'FOCOS', 'FOTOS', 'FRIA', 'FRIAS', 'FRIO', 'FRIOS', 'FUI',
-  'FUMAR', 'GAFAS', 'GANAN', 'GANAS', 'GASES', 'GATAS', 'GATOS', 'GIROS',
-  'GOLES', 'GORDO', 'GOTAS', 'GRADO', 'GRAN', 'GRIS', 'GUIAS', 'HABLA',
-  'HACE', 'HACEN', 'HACIA', 'HALLA', 'HARAN', 'HARIA', 'HAYAN', 'HAYAS',
-  'HERIR', 'HIJAS', 'HIJOS', 'HILOS', 'HOJAS', 'HORAS', 'HOYOS', 'HUIR',
-  'IDEAS', 'IDO', 'ISLAS', 'JEFES', 'JOYAS', 'JUDIO', 'JUEGA', 'JUEVES',
-  'JUNTOS', 'JURAR', 'KILOS', 'LABIO', 'LADOS', 'LAGOS', 'LAZOS', 'LEEN',
-  'LEER', 'LEYES', 'LIBRA', 'LIGAR', 'LINDOS', 'LOBOS', 'LOCA', 'LOCAS',
-  'LOCO', 'LOCOS', 'LOMOS', 'LUCES', 'LUEGO', 'LUNAS', 'MALAS', 'MALOS',
-  'MANOS', 'MAPAS', 'MARES', 'MASAS', 'MATAR', 'MEDIR', 'MESAS', 'MESES',
-  'METEN', 'METER', 'METROS', 'MIEL', 'MILES', 'MINAS', 'MIRAN', 'MIRAS',
-  'MISMA', 'MITOS', 'MODAS', 'MODOS', 'MOJAR', 'MONOS', 'MOTOS', 'MUCHA',
-  'MUDAR', 'MUERE', 'MURO', 'MUROS', 'NACEN', 'NADIE', 'NAVES', 'NECIO',
-  'NEGRA', 'NENAS', 'NENES', 'NIÑAS', 'NIÑOS', 'NOTAS', 'NUBES', 'NUEVA',
-  'OBRAS', 'OCHO', 'ODIO', 'OIDOS', 'OIGAN', 'OJOS', 'OLAS', 'OLER',
-  'OLLAS', 'ONDAS', 'OPTAR', 'ORAR', 'OROS', 'OSOS', 'OTRAS', 'OTROS',
-  'PACTO', 'PAGAN', 'PAGAS', 'PAISES', 'PALOS', 'PANES', 'PARAR', 'PARES',
-  'PASAN', 'PASOS', 'PATAS', 'PATOS', 'PAVOS', 'PECES', 'PEGAR', 'PELAR',
-  'PELOS', 'PENAS', 'PERAS', 'PESOS', 'PICAR', 'PICOS', 'PIDEN', 'PIEL',
-  'PIES', 'PINOS', 'PISAR', 'PISOS', 'POCAS', 'POCOS', 'PODRA', 'PONEN',
-  'POZOS', 'PRIMA', 'PRIMO', 'PUEDE', 'PUEDO', 'PUERTA', 'PULSO', 'PURAS',
-  'PUROS', 'QUEDA', 'QUEDO', 'QUEMA', 'QUIERO', 'QUITA', 'QUITO', 'RAMAS',
-  'RAMOS', 'RANAS', 'RARAS', 'RAROS', 'RATAS', 'RATOS', 'RAYOS', 'REDES',
-  'REIR', 'RETOS', 'RICAS', 'RICOS', 'RIESGO', 'RIFAS', 'RIOS', 'RISAS',
-  'ROBAR', 'ROBOS', 'ROCAS', 'ROJAS', 'ROJOS', 'ROMPE', 'ROPAS', 'ROSAS',
-  'ROTAS', 'ROTOS', 'RUBIA', 'RUBIO', 'RUTAS', 'SABEN', 'SACAN', 'SALAS',
-  'SALEN', 'SALES', 'SALGA', 'SALIO', 'SALTAN', 'SANAR', 'SANAS', 'SANOS',
-  'SECAS', 'SECOS', 'SEDA', 'SEIS', 'SELLOS', 'SEPAN', 'SERA', 'SERAN',
-  'SERES', 'SEXTO', 'SIDO', 'SIETE', 'SIGAN', 'SIGLO', 'SIGUE', 'SIN',
-  'SOBRA', 'SOLAS', 'SOLOS', 'SOMOS', 'SONAR', 'SOPAS', 'SUBEN', 'SUDAR',
-  'SUELTA', 'SUELTO', 'SUFRIR', 'SUMAR', 'SUMAS', 'SUPO', 'SUYAS', 'SUYOS',
-  'TACOS', 'TALON', 'TAPAR', 'TAPAS', 'TAZAS', 'TEJAS', 'TELAS', 'TEMAS',
-  'TEMER', 'TENGA', 'TENGO', 'TENIA', 'TERCO', 'TIENE', 'TIPOS', 'TIRAR',
-  'TIROS', 'TOCAN', 'TODAS', 'TODOS', 'TOMAN', 'TOMAS', 'TONOS', 'TOROS',
-  'TRAEN', 'TRAGO', 'TRATA', 'TRATO', 'TRECE', 'TRENES', 'TUBOS', 'TUYAS',
-  'TUYOS', 'UNIDA', 'UNIDO', 'UÑAS', 'USAN', 'USAR', 'USOS', 'VACAS',
-  'VAGOS', 'VALER', 'VALLE', 'VAMOS', 'VAN', 'VARIOS', 'VASOS', 'VAYAN',
-  'VECES', 'VELAS', 'VENAS', 'VENDE', 'VENGA', 'VENGO', 'VERAN', 'VERAS',
-  'VERBO', 'VIDAS', 'VIENE', 'Vieron', 'VIGAS', 'VINOS', 'VISTAS', 'VISTO',
-  'VIVAN', 'VIVEN', 'VIVOS', 'VOCES', 'VOTAR', 'VOTOS', 'YATES', 'YEMAS',
-  'ZONAS', 'ZUMOS'
+  'AULAS', 'AVES', 'AVISO', 'BAJAS', 'BAJOS', 'BALAS', 'BAÑOS', 'BARES',
+  'BASES', 'BASTA', 'BEBEN', 'BESOS', 'BOCAS', 'BODAS', 'BOLAS', 'BOTAS',
+  'BOTES', 'BUENA', 'BUSCA', 'CABEN', 'CABOS', 'CAFES', 'CAJAS', 'CALLA',
+  'CAMAS', 'CANAS', 'CAPAS', 'CARAS', 'CAROS', 'CASAS', 'CASOS', 'CEDER',
+  'CELOS', 'CENAR', 'CENAS', 'CEROS', 'CHICA', 'CINES', 'CITAS', 'CLARA',
+  'CLARO', 'CLUBS', 'CODOS', 'COGER', 'COLAS', 'COMEN', 'COMIA', 'COMIO',
+  'CONOS', 'COPAS', 'CORRE', 'CORTA', 'CORTO', 'COSAS', 'COSTO', 'CRECE',
+  'CREER', 'CRUDO', 'CUBOS', 'CUIDA', 'CURAR', 'CURAS', 'DADOS', 'DAMAS',
+  'DAÑOS', 'DATOS', 'DEBEN', 'DEDOS', 'DEJAN', 'DICEN', 'DIERA', 'DIETA',
+  'DIGAN', 'DOSIS', 'DUDAR', 'DUDAS', 'DUELO', 'DURAR', 'DUROS', 'ECHAN',
+  'ECHAR', 'ELLAS', 'ELLOS', 'ENTRA', 'ENTRE', 'ENTRO', 'ERIZO', 'ESTAN',
+  'ESTAS', 'ESTOS', 'EVITA', 'FASES', 'FIJAR', 'FILAS', 'FINAS', 'FINCA',
+  'FINOS', 'FOCOS', 'FOTOS', 'FRIAS', 'FRIOS', 'FUMAR', 'GAFAS', 'GANAN',
+  'GANAS', 'GASES', 'GATAS', 'GATOS', 'GIROS', 'GOLES', 'GORDO', 'GOTAS',
+  'GRADO', 'GUIAS', 'HABLA', 'HACEN', 'HACIA', 'HALLA', 'HARAN', 'HARIA',
+  'HAYAN', 'HAYAS', 'HERIR', 'HIJAS', 'HIJOS', 'HILOS', 'HOJAS', 'HORAS',
+  'HOYOS', 'IDEAS', 'ISLAS', 'JEFES', 'JOYAS', 'JUDIO', 'JUEGA', 'JURAR',
+  'KILOS', 'LABIO', 'LADOS', 'LAGOS', 'LAZOS', 'LEYES', 'LIBRA', 'LIGAR',
+  'LOBOS', 'LOCAS', 'LOCOS', 'LOMOS', 'LUCES', 'LUEGO', 'LUNAS', 'MALAS',
+  'MALOS', 'MANOS', 'MAPAS', 'MARES', 'MASAS', 'MATAR', 'MEDIR', 'MESAS',
+  'MESES', 'METEN', 'METER', 'MINAS', 'MIRAN', 'MIRAS', 'MISMA', 'MITOS',
+  'MODAS', 'MODOS', 'MOJAR', 'MONOS', 'MOTOS', 'MUCHA', 'MUDAR', 'MUERE',
+  'MUROS', 'NACEN', 'NADIE', 'NAVES', 'NECIO', 'NEGRA', 'NENAS', 'NENES',
+  'NIÑAS', 'NIÑOS', 'NOTAS', 'NUBES', 'NUEVA', 'OBRAS', 'OIDOS', 'OIGAN',
+  'OLER', 'OLLAS', 'ONDAS', 'OPTAR', 'PACTO', 'PAGAN', 'PAGAS', 'PALOS',
+  'PANES', 'PARAR', 'PARES', 'PASAN', 'PASOS', 'PATAS', 'PATOS', 'PAVOS',
+  'PECES', 'PEGAR', 'PELAR', 'PELOS', 'PENAS', 'PERAS', 'PESOS', 'PICAR',
+  'PICOS', 'PIDEN', 'PINOS', 'PISAR', 'PISOS', 'POCAS', 'POCOS', 'PODRA',
+  'PONEN', 'POZOS', 'PRIMA', 'PRIMO', 'PUEDE', 'PUEDO', 'PULSO', 'PURAS',
+  'PUROS', 'QUEDA', 'QUEDO', 'QUEMA', 'QUITA', 'QUITO', 'RAMAS', 'RAMOS',
+  'RANAS', 'RARAS', 'RAROS', 'RATAS', 'RATOS', 'RAYOS', 'REDES', 'RETOS',
+  'RICAS', 'RICOS', 'RIFAS', 'RISAS', 'ROBAR', 'ROBOS', 'ROCAS', 'ROJAS',
+  'ROJOS', 'ROMPE', 'ROPAS', 'ROSAS', 'ROTAS', 'ROTOS', 'RUBIA', 'RUBIO',
+  'RUTAS', 'SABEN', 'SACAN', 'SALAS', 'SALEN', 'SALES', 'SALGA', 'SALIO',
+  'SANAR', 'SANAS', 'SANOS', 'SECAS', 'SECOS', 'SEPAN', 'SERAN', 'SERES',
+  'SEXTO', 'SIETE', 'SIGAN', 'SIGLO', 'SIGUE', 'SOBRA', 'SOLAS', 'SOLOS',
+  'SOMOS', 'SONAR', 'SOPAS', 'SUBEN', 'SUDAR', 'SUMAR', 'SUMAS', 'SUYAS',
+  'SUYOS', 'TACOS', 'TALON', 'TAPAR', 'TAPAS', 'TAZAS', 'TEJAS', 'TELAS',
+  'TEMAS', 'TEMER', 'TENGA', 'TENGO', 'TENIA', 'TERCO', 'TIENE', 'TIPOS',
+  'TIRAR', 'TIROS', 'TOCAN', 'TODAS', 'TODOS', 'TOMAN', 'TOMAS', 'TONOS',
+  'TOROS', 'TRAEN', 'TRAGO', 'TRATA', 'TRATO', 'TRECE', 'TUBOS', 'TUYAS',
+  'TUYOS', 'UNIDA', 'UNIDO', 'USAN', 'USAR', 'USOS', 'VACAS', 'VAGOS',
+  'VALER', 'VALLE', 'VAMOS', 'VASOS', 'VAYAN', 'VECES', 'VELAS', 'VENAS',
+  'VENDE', 'VENGA', 'VENGO', 'VERAN', 'VERAS', 'VERBO', 'VIDAS', 'VIENE',
+  'VIGAS', 'VINOS', 'VISTO', 'VIVAN', 'VIVEN', 'VIVOS', 'VOCES', 'VOTAR',
+  'VOTOS', 'YATES', 'YEMAS', 'ZONAS', 'ZUMOS'
+];
+
+const CACHE_KEY = 'tyron_wordle_es5_v1';
+const DICT_SOURCES = [
+  'https://raw.githubusercontent.com/JorgeDuenasLerin/diccionario-espanol-txt/master/0_palabras_todas.txt',
+  'https://raw.githubusercontent.com/titoBouzout/Dictionaries/master/Spanish.txt'
 ];
 
 export function normalizeWordleText(raw) {
@@ -131,8 +128,60 @@ export const TARGET_WORDS = Array.from(
 
 export const VALID_WORDS = new Set([
   ...TARGET_WORDS,
-  ...RAW_EXTRA_VALID.map(normalizeWordleText).filter(w => w.length === 5)
+  ...FALLBACK_EXTRA_VALID.map(normalizeWordleText).filter(w => w.length === 5)
 ]);
+
+function hydrateFromCache() {
+  try {
+    const cached = localStorage.getItem(CACHE_KEY);
+    if (!cached) return false;
+    const items = cached.split('|');
+    if (items.length < 2000) return false;
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].length === 5) VALID_WORDS.add(items[i]);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function hydrateFromRemoteDictionary() {
+  if (hydrateFromCache()) return;
+
+  for (const url of DICT_SOURCES) {
+    try {
+      const res = await fetch(url, { cache: 'force-cache' });
+      if (!res.ok) continue;
+      const text = await res.text();
+      const tokens = text.split(/[\r\n\s/]+/);
+      let added = 0;
+
+      for (let i = 0; i < tokens.length; i++) {
+        const raw = tokens[i];
+        if (!raw || raw.length < 5 || raw.length > 7) continue;
+        const clean = normalizeWordleText(raw);
+        if (clean.length === 5 && /^[A-ZÑ]{5}$/.test(clean)) {
+          VALID_WORDS.add(clean);
+          added++;
+        }
+      }
+
+      if (added > 2000) {
+        try {
+          localStorage.setItem(CACHE_KEY, Array.from(VALID_WORDS).join('|'));
+        } catch {
+          // Ignorar si el navegador bloquea localStorage
+        }
+        break;
+      }
+    } catch {
+      // Probar siguiente fuente si falla la red
+    }
+  }
+}
+
+hydrateFromRemoteDictionary();
 
 export function pickRandomTargetWord() {
   const idx = Math.floor(Math.random() * TARGET_WORDS.length);
